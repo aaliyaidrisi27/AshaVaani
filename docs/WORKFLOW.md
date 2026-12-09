@@ -18,12 +18,12 @@ Who does what:
 ## Per-stage loop (repeat for each stage)
 1. `git checkout -b stage-N-name`
 2. New OpenCode session. Paste the stage prompt (below).
-3. Agent builds, runs tests, updates STATUS.md, commits.
+3. Agent builds, runs tests, updates STATUS.md, then proposes a commit. You review the file list and diff, approve, then approve the push.
 4. You install on POCO, run the stage checklist in PLAN.md.
 5. Pass: merge to main, `git tag v0.N`, `git push --all --tags`. Fail: paste only the first error + a few lines to the agent.
 
 ## Stage prompt (never changes except N)
-> Read AGENTS.md, STATUS.md and the Stage N section of PLAN.md only. Execute Stage N completely. Run `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` before stopping. Update STATUS.md. Commit when the checklist passes.
+> Read AGENTS.md, STATUS.md and the Stage N section of PLAN.md only. Execute Stage N completely. Run `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` before stopping. Update STATUS.md. Then follow the Git rules in AGENTS.md: propose a commit and wait for my approval.
 
 ## Token savers
 Fresh session per stage. Short docs. Paste only first error. Quiet builds. Stop after 2 failed attempts on the same error.
