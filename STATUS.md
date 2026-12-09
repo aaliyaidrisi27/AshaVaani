@@ -1,7 +1,7 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-09, Stage 1 PART B (theme, screens 1,3-11, Room, navigation)
-Current stage: 1 (core, no AI) — PART A + PART B done, device check pending
+Last updated: 2026-12-09, Stage 1 PART C (Roman keywords, matching, retry variants, button fix)
+Current stage: 1 (core, no AI) — PART A + PART B + PART C done, device check pending
 
 ## Done
 - Planning docs created.
@@ -20,7 +20,7 @@ Current stage: 1 (core, no AI) — PART A + PART B done, device check pending
     fixed light scheme with dynamic color/dark mode off (`Theme.kt`), sizes (`Dimens.kt`).
   - Strings: `values/strings.xml` (en default), `values-hi`, `values-mr` from the UI_SPEC table.
     In-app language switch overrides resources via `LocalContext` + `LocalResources` (no appcompat);
-    mr/hi buttons show the English label as 16sp subtitle, en shows none.
+    mr/hi buttons show the English label as 14sp subtitle, en shows none.
   - Components: `AppTopBar` (with 3-segment lang pill), `PrimaryButton`, `SecondaryButton`,
     `RiskBanner`, `SignChip`, `RiskChip`, `InfoCard`, `CaseCard`, `MicButton`, `DisclaimerFooter`,
     `ScreenScaffold`, dashed-border modifier.
@@ -34,24 +34,59 @@ Current stage: 1 (core, no AI) — PART A + PART B done, device check pending
     lifecycle-viewmodel-compose 2.11.1, compose material-icons-core.
   - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` pass (32 tests, 0 failures).
     Merged manifest has no INTERNET permission.
+- Stage 1 PART C (fix pass):
+  - Copied `data/roman_keywords.json` -> `app/src/main/assets/roman_keywords.json` (hash-identical).
+    Added `data/RomanKeywordsRepository` + pure `parseRomanKeywords(json)`.
+  - `domain/RomanNormalizer`: aa->a, ee/ii->i, oo/uu->u, collapse doubled, drop h after
+    k/g/c/j/t/d/p/b, collapse again, w->v. Same folding applied to keywords and input.
+  - `KeywordExtractor(rules, romanKeywords)`: Roman-script input matches the selected language's
+    roman keywords + English keywords from `danger_signs.json`; whole words only with spaces
+    inside phrases ignored ("head ache" == "headache", "sirdard" == "sir dard", "fits" !=
+    "benefits"). Devanagari keeps substring matching. Longest keyword first, masked spans.
+  - Tests run both `data/test_cases.json` and `data/test_cases_roman.json`; new
+    `RomanKeywordsTest` fails if a roman keyword sign id is missing from `danger_signs.json`.
+    42 tests, 0 failures.
+  - Screen 7 retry split: empty/unintelligible -> "Didn't catch that"; text with no sign ->
+    "No danger sign found in this text" + hint + "Edit text" (typed screen pre-filled) +
+    "No danger signs". Still never GREEN automatically.
+  - Buttons: disabled buttons are one blush rounded shape (#EDBECA) with maroon 50% content,
+    no shadow; button height grows past 72dp so the mr/hi two-line label never clips.
+  - GREEN action line now uses `refer_if_worried` (not `risk_green`).
+  - New strings en/hi/mr: `no_sign_found`, `add_detail_hint`, `edit_text`.
+  - `./gradlew testDebugUnitTest -q` (42 tests) and `./gradlew assembleDebug -q` pass.
 
 ## In progress
 - (none)
 
 ## Next
 - Device check on POCO (all 8 screens, language switch, kill/relaunch log persistence, airplane mode).
+- Device check the button label fit in mr/hi (two-line, Devanagari) and the two retry variants.
 - Stage 0 leftovers (you): verify app on POCO, repo visibility, stage tags.
 
 ## Broken / blockers
 - (none)
 
+## Known limitations
+- Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
+- Roman spellings only cover the variants listed in `data/roman_keywords.json`; other
+  spellings fall back to RETRY. The file needs native-speaker growth.
+- The retry screen treats any non-empty text as the "No danger sign found" variant; there is
+  no way to detect STT gibberish, so unintelligible speech also lands on that card.
+- Roman matching is whole-word only, so English plurals/inflections ("headaches", "fits" vs
+  "fit") do not match unless listed as a keyword.
+
 ## Needs human review
 - data/danger_signs.json: verify every rule against MoHFW guidelines (file itself says DRAFT).
 - Hindi/Marathi labels in strings: verify with native speaker (UI_SPEC table + added keys
-  `back`, `language`, `voice_speed`, `about`, `ambulance_note`, `version`).
+  `back`, `language`, `voice_speed`, `about`, `ambulance_note`, `version`, and Stage 1C
+  `no_sign_found`, `add_detail_hint`, `edit_text`).
+- `data/roman_keywords.json` (bundled copy included): Roman Hindi/Marathi spellings need a
+  native speaker; only existing sign ids allowed, levels/actions still from `danger_signs.json`.
+- UI_SPEC says English sub-label 16sp; Stage 1C made the button sub-label 14sp per the
+  button-fit instruction. Confirm and update UI_SPEC if 14sp is the intended size.
 - Sign display names exist in English only; mr/hi fall back to English on purpose (not guessed).
-- Rules JSON has no GREEN `actionKey`. Decision in Stage 1: the action line shows `risk_green`
-  ("Routine care") for GREEN. Change only with your approval.
+- Rules JSON has no GREEN `actionKey`. Stage 1C: the action line uses `refer_if_worried`
+  for GREEN. Confirm wording; change only with your approval.
 - `defaults.explicitNoSymptomsPhrase` names a GREEN phrase but the JSON has no phrase list,
   so GREEN is only reachable via the explicit `no_danger` flag (`ExtractedCase.explicitNoSymptoms`),
   never from free text. Do not add phrases without human approval.
@@ -71,3 +106,6 @@ Current stage: 1 (core, no AI) — PART A + PART B done, device check pending
 - KSP must stay on 2.3.x: 2.2.10-2.0.2 fails with "Using kotlin.sourceSets DSL ... with built-in Kotlin"
   (AGP 9 built-in Kotlin). Room codegen runs through KSP, not kapt.
 - `TriageViewModel` / `SettingsViewModel` / `LogViewModel` are activity-scoped (`AshaVaaniRoot`).
+- Matching: Roman/English = whole-word on a Roman-folded, space-stripped string with word
+  boundary checks; Devanagari = substring. Assets: `danger_signs.json`, `roman_keywords.json`.
+- Typed route is `typed?initial={initial}` so retry "Edit text" can pre-fill the field.

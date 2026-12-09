@@ -1,0 +1,95 @@
+{
+  "_note": "Roman-script (typed on English keyboard) and edge cases. expected = minimum level; RETRY must never become GREEN. Extra to test_cases.json. Needs native review.",
+  "cases": [
+    {
+      "lang": "hi",
+      "text": "mujhe bahut khoon aa raha hai",
+      "expected": "RED"
+    },
+    {
+      "lang": "hi",
+      "text": "baccha hil nahi raha",
+      "expected": "RED"
+    },
+    {
+      "lang": "hi",
+      "text": "bahut tez sir dard hai",
+      "expected": "RED"
+    },
+    {
+      "lang": "hi",
+      "text": "mujhe bukhar hai",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "hi",
+      "text": "pair me sujan hai",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "hi",
+      "text": "ulti ho rahi hai",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "mr",
+      "text": "raktasrav hot aahe",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "balachi halchal kami zali aahe",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "khup doke dukhi aahe",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "mala dam lagto",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "payanna suj aahe",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "mr",
+      "text": "taap aala aahe",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "mr",
+      "text": "dokedukhi aani suj aahe",
+      "expected": "RED"
+    },
+    {
+      "lang": "en",
+      "text": "head ache",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "en",
+      "text": "she has benefits from rest",
+      "expected": "RETRY"
+    },
+    {
+      "lang": "en",
+      "text": "I am feeling weak",
+      "expected": "RETRY"
+    },
+    {
+      "lang": "mr",
+      "text": "mi theek aahe",
+      "expected": "RETRY"
+    },
+    {
+      "lang": "hi",
+      "text": "hello kaise ho",
+      "expected": "RETRY"
+    }
+  ]
+}

@@ -27,6 +27,9 @@
     <string name="listen_again">ऐका</string>
     <string name="save_finish">जतन करा</string>
     <string name="retry_msg">नीट ऐकू आले नाही, कृपया पुन्हा बोला</string>
+    <string name="no_sign_found">यात धोक्याचे लक्षण आढळले नाही</string>
+    <string name="add_detail_hint">अधिक माहिती जोडा किंवा लक्षणे नाहीत हे निश्चित करा</string>
+    <string name="edit_text">मजकूर बदला</string>
     <string name="processing">तपासत आहे...</string>
     <string name="type_title">लक्षणे लिहा</string>
     <string name="check">तपासा</string>

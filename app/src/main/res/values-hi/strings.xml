@@ -27,6 +27,9 @@
     <string name="listen_again">सुनें</string>
     <string name="save_finish">सहेजें</string>
     <string name="retry_msg">ठीक से सुनाई नहीं दिया, कृपया फिर से बोलें</string>
+    <string name="no_sign_found">इसमें कोई खतरे का लक्षण नहीं मिला</string>
+    <string name="add_detail_hint">और जानकारी जोड़ें या पुष्टि करें कि कोई लक्षण नहीं है</string>
+    <string name="edit_text">टेक्स्ट बदलें</string>
     <string name="processing">जांच रहे हैं...</string>
     <string name="type_title">लक्षण लिखें</string>
     <string name="check">जांचें</string>

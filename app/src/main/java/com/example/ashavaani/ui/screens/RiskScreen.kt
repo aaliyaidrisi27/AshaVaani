@@ -65,7 +65,12 @@ fun RiskScreen(
         RiskLevel.YELLOW -> R.string.warning_signs_found
         RiskLevel.GREEN -> R.string.check_result
     }
-    val actionRes = actionTextRes(result.actionKey) ?: riskStyle(result.level).wordRes
+    // GREEN has no actionKey in the rules JSON; use the "refer if worried" line, not risk_green.
+    val actionRes = if (result.level == RiskLevel.GREEN) {
+        R.string.refer_if_worried
+    } else {
+        actionTextRes(result.actionKey) ?: riskStyle(result.level).wordRes
+    }
 
     Column(
         modifier = Modifier

@@ -26,7 +26,8 @@ fun signNameRes(id: String): Int? = when (id) {
 
 /**
  * Rules JSON actionKey -> strings.xml key. Unknown keys show nothing invented.
- * GREEN has no actionKey in the rules JSON, so it falls back to the green word.
+ * GREEN has no actionKey in the rules JSON; the risk screen shows
+ * `refer_if_worried` for GREEN (never `risk_green` as the action line).
  */
 @StringRes
 fun actionTextRes(actionKey: String?): Int? = when (actionKey) {

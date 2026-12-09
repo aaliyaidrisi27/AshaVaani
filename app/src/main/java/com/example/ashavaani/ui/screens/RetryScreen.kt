@@ -30,10 +30,26 @@ import com.example.ashavaani.ui.theme.AppText
 import com.example.ashavaani.ui.theme.BrandOnBackground
 import com.example.ashavaani.ui.theme.BrandPrimaryContainer
 
-/** Screen 7: "didn't catch that" prompt. Friendly, never a risk level, not saved. */
+/** Which retry card screen 7 should show. Never a risk level; nothing is saved. */
+enum class RetryVariant {
+    /** Empty or unintelligible text: the original "didn't catch that" prompt. */
+    UNINTELLIGIBLE,
+
+    /** Text was understood but no danger sign keyword matched. */
+    NO_SIGN_FOUND
+}
+
+/**
+ * Screen 7: two variants.
+ * - [RetryVariant.UNINTELLIGIBLE]: "Didn't catch that" card, speak again.
+ * - [RetryVariant.NO_SIGN_FOUND]: "No danger sign found in this text" card with
+ *   "Edit text" (pre-filled typed screen) and the explicit "No danger signs" path.
+ */
 @Composable
 fun RetryScreen(
+    variant: RetryVariant,
     onSpeakAgain: () -> Unit,
+    onEditText: () -> Unit,
     onNoDanger: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -60,27 +76,53 @@ fun RetryScreen(
                         )
                     }
                     Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.retry_msg),
-                        style = AppText.button,
-                        color = BrandOnBackground,
-                        textAlign = TextAlign.Center
-                    )
-                    val subtitle = secondaryLabel(R.string.retry_msg)
-                    if (subtitle != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = subtitle,
-                            style = AppText.buttonSubtitle,
-                            color = BrandOnBackground.copy(alpha = 0.75f),
-                            textAlign = TextAlign.Center
-                        )
+                    when (variant) {
+                        RetryVariant.UNINTELLIGIBLE -> {
+                            Text(
+                                text = stringResource(R.string.retry_msg),
+                                style = AppText.button,
+                                color = BrandOnBackground,
+                                textAlign = TextAlign.Center
+                            )
+                            val subtitle = secondaryLabel(R.string.retry_msg)
+                            if (subtitle != null) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = subtitle,
+                                    style = AppText.buttonSubtitle,
+                                    color = BrandOnBackground.copy(alpha = 0.75f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        RetryVariant.NO_SIGN_FOUND -> {
+                            Text(
+                                text = stringResource(R.string.no_sign_found),
+                                style = AppText.button,
+                                color = BrandOnBackground,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.add_detail_hint),
+                                style = AppText.buttonSubtitle,
+                                color = BrandOnBackground.copy(alpha = 0.75f),
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
         }
         Spacer(Modifier.height(24.dp))
-        PrimaryButton(labelRes = R.string.speak_again, onClick = onSpeakAgain)
+        when (variant) {
+            RetryVariant.UNINTELLIGIBLE ->
+                PrimaryButton(labelRes = R.string.speak_again, onClick = onSpeakAgain)
+
+            RetryVariant.NO_SIGN_FOUND ->
+                PrimaryButton(labelRes = R.string.edit_text, onClick = onEditText)
+        }
         Spacer(Modifier.height(12.dp))
         SecondaryButton(labelRes = R.string.no_danger, onClick = onNoDanger)
         Spacer(Modifier.weight(1f))

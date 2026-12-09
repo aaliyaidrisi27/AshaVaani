@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,14 +50,16 @@ fun PrimaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = BrandPrimary,
             contentColor = Color.White,
-            disabledContainerColor = BrandPrimary.copy(alpha = 0.45f),
-            disabledContentColor = Color.White.copy(alpha = 0.8f)
+            // Disabled: one flat blush shape, maroon content at 50%, never an inner rectangle.
+            disabledContainerColor = BrandPrimaryContainer,
+            disabledContentColor = BrandOnBackground.copy(alpha = 0.5f)
         ),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .height(Dimens.MainButtonHeight)
-            .shadow(2.dp, shape)
+            // Two-line labels (mr/hi title + English subtitle) may grow past 72dp.
+            .heightIn(min = Dimens.MainButtonHeight)
+            .then(if (enabled) Modifier.shadow(2.dp, shape) else Modifier)
     ) {
         ButtonLabel(labelRes = labelRes, icon = icon, iconPainter = iconPainter)
     }
@@ -81,13 +83,13 @@ fun SecondaryButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = BrandPrimaryContainer,
             contentColor = BrandOnBackground,
-            disabledContainerColor = BrandPrimaryContainer.copy(alpha = 0.5f),
-            disabledContentColor = BrandOnBackground.copy(alpha = 0.6f)
+            disabledContainerColor = BrandPrimaryContainer,
+            disabledContentColor = BrandOnBackground.copy(alpha = 0.5f)
         ),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .height(if (minor) Dimens.MinorButtonHeight else Dimens.MainButtonHeight)
+            .heightIn(min = if (minor) Dimens.MinorButtonHeight else Dimens.MainButtonHeight)
     ) {
         ButtonLabel(labelRes = labelRes, icon = icon, iconPainter = iconPainter)
     }

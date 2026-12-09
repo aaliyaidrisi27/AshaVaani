@@ -1,5 +1,6 @@
 package com.example.ashavaani
 
+import com.example.ashavaani.data.parseRomanKeywords
 import com.example.ashavaani.data.parseRules
 import com.example.ashavaani.domain.KeywordExtractor
 import com.example.ashavaani.domain.MiniJson
@@ -12,20 +13,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Runs every case in data/test_cases.json through the offline pipeline.
- * test_cases.json defines `expected` as the MINIMUM level, so a case may come
- * back more severe, never less. RED cases must never be GREEN or Retry.
+ * Runs every case in data/test_cases.json AND data/test_cases_roman.json through
+ * the offline pipeline. `expected` is the MINIMUM level, so a case may come back
+ * more severe, never less. RED cases must never be GREEN or Retry, and RETRY must
+ * stay Retry (nothing becomes GREEN automatically).
  */
 class TestCasesTest {
 
     private val rules = parseRules(rulesJson())
-    private val extractor = KeywordExtractor(rules)
+    private val extractor = KeywordExtractor(rules, parseRomanKeywords(romanKeywordsJson()))
     private val engine = RuleEngine(rules)
 
     private data class Case(val lang: String, val text: String, val expected: String)
 
-    private fun loadCases(): List<Case> {
-        val root = MiniJson.parse(repoFile("data/test_cases.json").readText(Charsets.UTF_8)) as Map<*, *>
+    private fun loadCases(path: String): List<Case> {
+        val root = MiniJson.parse(repoFile(path).readText(Charsets.UTF_8)) as Map<*, *>
         return (root["cases"] as List<*>).map { raw ->
             val obj = raw as Map<*, *>
             Case(
@@ -36,6 +38,10 @@ class TestCasesTest {
         }
     }
 
+    private fun starterCases(): List<Case> = loadCases("data/test_cases.json")
+
+    private fun romanCases(): List<Case> = loadCases("data/test_cases_roman.json")
+
     private fun triage(case: Case): TriageResult = engine.evaluate(extractor.extract(case.text, case.lang))
 
     private fun severity(level: RiskLevel): Int = when (level) {
@@ -44,13 +50,11 @@ class TestCasesTest {
         RiskLevel.GREEN -> 0
     }
 
-    @Test
-    fun everyStarterCaseMeetsExpectedLevel() {
-        val cases = loadCases()
-        assertTrue("Expected starter cases", cases.isNotEmpty())
+    private fun assertCasesMeetExpectedLevel(source: String, cases: List<Case>) {
+        assertTrue("Expected cases in $source", cases.isNotEmpty())
         cases.forEach { case ->
             val result = triage(case)
-            val label = "${case.lang}: ${case.text}"
+            val label = "$source ${case.lang}: ${case.text}"
             when (case.expected) {
                 "RETRY" -> assertEquals("$label should retry", TriageResult.Retry, result)
                 "RED" -> {
@@ -69,12 +73,30 @@ class TestCasesTest {
     }
 
     @Test
+    fun everyStarterCaseMeetsExpectedLevel() {
+        assertCasesMeetExpectedLevel("test_cases.json", starterCases())
+    }
+
+    @Test
+    fun everyRomanCaseMeetsExpectedLevel() {
+        assertCasesMeetExpectedLevel("test_cases_roman.json", romanCases())
+    }
+
+    @Test
     fun noRedCaseIsGreenOrRetry() {
-        loadCases().filter { it.expected == "RED" }.forEach { case ->
+        (starterCases() + romanCases()).filter { it.expected == "RED" }.forEach { case ->
             val result = triage(case)
             assertTrue("RED case '${case.text}' came back as $result", result is TriageResult.Risk)
             val level = (result as TriageResult.Risk).level
             assertTrue("RED case '${case.text}' came back as $level", level != RiskLevel.GREEN)
+        }
+    }
+
+    @Test
+    fun retryCasesNeverBecomeGreen() {
+        (starterCases() + romanCases()).filter { it.expected == "RETRY" }.forEach { case ->
+            val result = triage(case)
+            assertTrue("RETRY case '${case.text}' became $result", result !is TriageResult.Risk || (result as TriageResult.Risk).level != RiskLevel.GREEN)
         }
     }
 

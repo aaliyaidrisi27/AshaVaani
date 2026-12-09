@@ -1,13 +1,17 @@
 package com.example.ashavaani.ui.nav
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.ashavaani.domain.TextNormalizer
 import com.example.ashavaani.domain.TriageResult
 import com.example.ashavaani.ui.log.LogViewModel
 import com.example.ashavaani.ui.screens.ConfirmScreen
@@ -15,6 +19,7 @@ import com.example.ashavaani.ui.screens.HomeScreen
 import com.example.ashavaani.ui.screens.LogScreen
 import com.example.ashavaani.ui.screens.ProcessingScreen
 import com.example.ashavaani.ui.screens.RetryScreen
+import com.example.ashavaani.ui.screens.RetryVariant
 import com.example.ashavaani.ui.screens.RiskScreen
 import com.example.ashavaani.ui.screens.SettingsScreen
 import com.example.ashavaani.ui.screens.TypedScreen
@@ -23,13 +28,16 @@ import com.example.ashavaani.ui.triage.TriageViewModel
 
 object Routes {
     const val HOME = "home"
-    const val TYPED = "typed"
+    const val TYPED = "typed?initial={initial}"
     const val CONFIRM = "confirm"
     const val PROCESSING = "processing"
     const val RISK = "risk"
     const val RETRY = "retry"
     const val LOG = "log"
     const val SETTINGS = "settings"
+
+    /** Typed screen, optionally pre-filled (used by the "Edit text" retry action). */
+    fun typed(initialText: String = ""): String = "typed?initial=${Uri.encode(initialText)}"
 }
 
 /** Stage 1 graph: home, typed, confirm, processing, risk, retry, log, settings. */
@@ -51,16 +59,25 @@ fun AppNavHost(
                 language = language,
                 onLanguageChange = settingsViewModel::setLanguage,
                 // Stage 1 has no speech recognition yet, so the mic opens typed input.
-                onSpeak = { navController.navigate(Routes.TYPED) },
-                onTypeInstead = { navController.navigate(Routes.TYPED) },
+                onSpeak = { navController.navigate(Routes.typed()) },
+                onTypeInstead = { navController.navigate(Routes.typed()) },
                 onCaseLog = { navController.navigate(Routes.LOG) },
                 onSettings = { navController.navigate(Routes.SETTINGS) }
             )
         }
 
-        composable(Routes.TYPED) {
+        composable(
+            route = Routes.TYPED,
+            arguments = listOf(
+                navArgument("initial") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) { entry ->
             TypedScreen(
                 initialLanguage = language,
+                initialText = entry.arguments?.getString("initial").orEmpty(),
                 onCheck = { text, extractionLanguage ->
                     triageViewModel.start(extractionLanguage)
                     triageViewModel.updateTranscript(text)
@@ -119,8 +136,15 @@ fun AppNavHost(
         }
 
         composable(Routes.RETRY) {
+            val hasText = TextNormalizer.hasContent(TextNormalizer.normalize(triageState.transcript))
             RetryScreen(
+                variant = if (hasText) RetryVariant.NO_SIGN_FOUND else RetryVariant.UNINTELLIGIBLE,
                 onSpeakAgain = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                onEditText = {
+                    navController.navigate(Routes.typed(triageState.transcript)) {
+                        popUpTo(Routes.RETRY) { inclusive = true }
+                    }
+                },
                 onNoDanger = {
                     triageViewModel.chooseNoDanger()
                     navController.navigate(Routes.RISK) {

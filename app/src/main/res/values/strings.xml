@@ -27,6 +27,9 @@
     <string name="listen_again">Listen again</string>
     <string name="save_finish">Save and finish</string>
     <string name="retry_msg">Didn\'t catch that, please speak again</string>
+    <string name="no_sign_found">No danger sign found in this text</string>
+    <string name="add_detail_hint">Add more detail, or confirm no danger signs</string>
+    <string name="edit_text">Edit text</string>
     <string name="processing">Analyzing...</string>
     <string name="type_title">Type the symptoms</string>
     <string name="check">Check</string>

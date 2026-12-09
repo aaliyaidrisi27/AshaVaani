@@ -44,10 +44,11 @@ import com.example.ashavaani.ui.theme.Dimens
 @Composable
 fun TypedScreen(
     initialLanguage: AppLanguage,
+    initialText: String = "",
     onCheck: (String, AppLanguage) -> Unit,
     onBack: () -> Unit
 ) {
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf(initialText) }
     var extractionLanguage by rememberSaveable { mutableStateOf(initialLanguage) }
 
     ScreenScaffold(

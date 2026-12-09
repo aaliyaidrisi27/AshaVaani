@@ -17,3 +17,6 @@ internal fun repoFile(relativePath: String): File {
 }
 
 internal fun rulesJson(): String = repoFile("app/src/main/assets/danger_signs.json").readText(Charsets.UTF_8)
+
+internal fun romanKeywordsJson(): String =
+    repoFile("app/src/main/assets/roman_keywords.json").readText(Charsets.UTF_8)
