@@ -1,0 +1,251 @@
+{
+  "_status": "DRAFT. NEEDS VERIFICATION against official MoHFW maternal danger-sign guidelines before any real use. Do not treat as medical advice.",
+  "version": 0,
+  "levels": [
+    "RED",
+    "YELLOW"
+  ],
+  "signs": [
+    {
+      "id": "heavy_bleeding",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "heavy bleeding",
+          "bleeding"
+        ],
+        "hi": [
+          "रक्तस्राव",
+          "खून",
+          "ब्लीडिंग"
+        ],
+        "mr": [
+          "रक्तस्राव",
+          "रक्त",
+          "ब्लीडिंग"
+        ]
+      }
+    },
+    {
+      "id": "convulsions",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "convulsion",
+          "fits",
+          "seizure"
+        ],
+        "hi": [
+          "दौरे",
+          "झटके",
+          "मिर्गी"
+        ],
+        "mr": [
+          "झटके",
+          "फिट",
+          "आकडी"
+        ]
+      }
+    },
+    {
+      "id": "severe_headache",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "severe headache"
+        ],
+        "hi": [
+          "तेज सिरदर्द",
+          "बहुत सिरदर्द"
+        ],
+        "mr": [
+          "तीव्र डोकेदुखी",
+          "खूप डोकेदुखी"
+        ]
+      }
+    },
+    {
+      "id": "blurred_vision",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "blurred vision",
+          "blurry vision"
+        ],
+        "hi": [
+          "धुंधला दिखना",
+          "धुंधला"
+        ],
+        "mr": [
+          "धूसर दिसणे",
+          "अंधुक दिसणे"
+        ]
+      }
+    },
+    {
+      "id": "reduced_fetal_movement",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "baby not moving",
+          "reduced movement",
+          "less movement"
+        ],
+        "hi": [
+          "बच्चा नहीं हिल",
+          "हलचल कम",
+          "हलचल नहीं"
+        ],
+        "mr": [
+          "बाळ हलत नाही",
+          "हालचाल कमी",
+          "हालचाल नाही"
+        ]
+      }
+    },
+    {
+      "id": "severe_abdominal_pain",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "severe abdominal pain",
+          "severe stomach pain"
+        ],
+        "hi": [
+          "पेट में तेज दर्द"
+        ],
+        "mr": [
+          "पोटात तीव्र वेदना",
+          "पोटात खूप दुखणे"
+        ]
+      }
+    },
+    {
+      "id": "breathlessness",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "breathless",
+          "difficulty breathing"
+        ],
+        "hi": [
+          "सांस फूलना",
+          "सांस लेने में तकलीफ"
+        ],
+        "mr": [
+          "दम लागणे",
+          "श्वास घ्यायला त्रास"
+        ]
+      }
+    },
+    {
+      "id": "water_leaking",
+      "level": "RED",
+      "actionKey": "refer_today",
+      "keywords": {
+        "en": [
+          "water broke",
+          "fluid leaking"
+        ],
+        "hi": [
+          "पानी निकलना",
+          "पानी आना"
+        ],
+        "mr": [
+          "पाणी जाणे",
+          "पाणी गळणे"
+        ]
+      }
+    },
+    {
+      "id": "fever",
+      "level": "YELLOW",
+      "actionKey": "visit_phc_soon",
+      "keywords": {
+        "en": [
+          "fever"
+        ],
+        "hi": [
+          "बुखार"
+        ],
+        "mr": [
+          "ताप"
+        ]
+      }
+    },
+    {
+      "id": "swelling",
+      "level": "YELLOW",
+      "actionKey": "visit_phc_soon",
+      "keywords": {
+        "en": [
+          "swelling",
+          "swollen"
+        ],
+        "hi": [
+          "सूजन",
+          "सूजे"
+        ],
+        "mr": [
+          "सूज"
+        ]
+      }
+    },
+    {
+      "id": "headache_mild",
+      "level": "YELLOW",
+      "actionKey": "visit_phc_soon",
+      "keywords": {
+        "en": [
+          "headache"
+        ],
+        "hi": [
+          "सिरदर्द"
+        ],
+        "mr": [
+          "डोकेदुखी"
+        ]
+      }
+    },
+    {
+      "id": "vomiting",
+      "level": "YELLOW",
+      "actionKey": "visit_phc_soon",
+      "keywords": {
+        "en": [
+          "vomiting"
+        ],
+        "hi": [
+          "उल्टी"
+        ],
+        "mr": [
+          "उलट्या",
+          "उलटी"
+        ]
+      }
+    }
+  ],
+  "combination_rules": [
+    {
+      "_note": "PROPOSED, NEEDS VERIFICATION",
+      "ifAll": [
+        "headache_mild",
+        "swelling"
+      ],
+      "level": "RED",
+      "actionKey": "refer_today"
+    }
+  ],
+  "defaults": {
+    "noSignsMatchedButTextPresent": "RETRY",
+    "explicitNoSymptomsPhrase": "GREEN"
+  },
+  "matching_notes": "Match longest keyword first so 'severe headache' wins over 'headache'. Normalize Devanagari (strip extra spaces, nukta variants)."
+}

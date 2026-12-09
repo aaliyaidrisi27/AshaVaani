@@ -1,0 +1,158 @@
+{
+  "_status": "DRAFT spelling variants (Roman script) for EXISTING sign IDs in danger_signs.json only. No new medical signs. Needs native-speaker review. Agents must not edit this file.",
+  "_notes": "Matched with Roman normalization on both sides (see Stage 1C prompt). Add or fix spellings here, never new signs.",
+  "hi": {
+    "heavy_bleeding": [
+      "raktasrav",
+      "khoon",
+      "khun",
+      "bleeding",
+      "blidding"
+    ],
+    "convulsions": [
+      "daure",
+      "daura",
+      "dore",
+      "jhatke",
+      "jhatka",
+      "mirgi",
+      "fits"
+    ],
+    "severe_headache": [
+      "tez sir dard",
+      "bahut sir dard",
+      "tez sardard",
+      "bahut sardard",
+      "sir me tez dard",
+      "sir mein tez dard"
+    ],
+    "blurred_vision": [
+      "dhundhla",
+      "dhundhla dikhna",
+      "nazar dhundhli"
+    ],
+    "reduced_fetal_movement": [
+      "baccha nahi hil",
+      "baccha hil nahi raha",
+      "bachcha nahi hil",
+      "bachha nahi hil",
+      "halchal kam",
+      "halchal nahi",
+      "baby nahi hil"
+    ],
+    "severe_abdominal_pain": [
+      "pet me tez dard",
+      "pet mein tez dard",
+      "pet me bahut dard",
+      "pet mein bahut dard"
+    ],
+    "breathlessness": [
+      "saans phulna",
+      "sans phulna",
+      "saans lene me taklif",
+      "saans lene mein takleef",
+      "saans nahi aa rahi"
+    ],
+    "water_leaking": [
+      "pani nikalna",
+      "pani nikal raha",
+      "pani aana",
+      "paani nikal gaya"
+    ],
+    "fever": [
+      "bukhar",
+      "bukhaar"
+    ],
+    "swelling": [
+      "sujan",
+      "soojan",
+      "suj gaya",
+      "suj gayi"
+    ],
+    "headache_mild": [
+      "sir dard",
+      "sardard",
+      "sirdard"
+    ],
+    "vomiting": [
+      "ulti",
+      "ultee"
+    ]
+  },
+  "mr": {
+    "heavy_bleeding": [
+      "raktasrav",
+      "rakta srav",
+      "bleeding",
+      "blidding"
+    ],
+    "convulsions": [
+      "jhatke",
+      "jhatka",
+      "aakdi",
+      "akdi",
+      "fits"
+    ],
+    "severe_headache": [
+      "tivra dokedukhi",
+      "khup dokedukhi",
+      "jast dokedukhi",
+      "tivra doke dukhi",
+      "khup doke dukhi"
+    ],
+    "blurred_vision": [
+      "dhusar disne",
+      "andhuk disne",
+      "dhusar disat aahe",
+      "andhuk disat aahe"
+    ],
+    "reduced_fetal_movement": [
+      "bal halat nahi",
+      "balachi halchal kami",
+      "balachi halchal nahi",
+      "halchal kami",
+      "halchal nahi",
+      "baby halat nahi"
+    ],
+    "severe_abdominal_pain": [
+      "potat tivra vedana",
+      "potat khup dukhte",
+      "potat khup dukhat aahe",
+      "pot khup dukhte"
+    ],
+    "breathlessness": [
+      "dam lagne",
+      "dam lagto",
+      "dam lagat aahe",
+      "shwas gheyla tras",
+      "shwas ghenyas tras"
+    ],
+    "water_leaking": [
+      "pani jane",
+      "pani galne",
+      "pani jat aahe",
+      "pani galat aahe"
+    ],
+    "fever": [
+      "taap",
+      "tap"
+    ],
+    "swelling": [
+      "suj",
+      "sooj",
+      "suj aahe"
+    ],
+    "headache_mild": [
+      "dokedukhi",
+      "doke dukhi",
+      "dokedukhte",
+      "doke dukhte"
+    ],
+    "vomiting": [
+      "ulti",
+      "ulta",
+      "ultya",
+      "ulatya"
+    ]
+  }
+}

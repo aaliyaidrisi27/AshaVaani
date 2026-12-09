@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">आशा वाणी</string>
+    <string name="speak">बोला</string>
+    <string name="type_instead">लिहून सांगा</string>
+    <string name="select_signs">लक्षणे निवडा</string>
+    <string name="case_log">नोंदी</string>
+    <string name="settings">सेटिंग्ज</string>
+    <string name="home">मुख्य पान</string>
+    <string name="disclaimer">केवळ निर्णय सहाय्य, निदान नाही.</string>
+    <string name="listening">ऐकत आहे...</string>
+    <string name="stop">थांबवा</string>
+    <string name="confirm_title">हे बरोबर आहे का?</string>
+    <string name="you_said">तुम्ही सांगितले</string>
+    <string name="tap_to_edit">बदलण्यासाठी स्पर्श करा</string>
+    <string name="correct">बरोबर आहे</string>
+    <string name="speak_again">पुन्हा बोला</string>
+    <string name="no_danger">लक्षणे नाहीत</string>
+    <string name="result">निकाल</string>
+    <string name="risk_red">आजच रेफर करा</string>
+    <string name="risk_yellow">लवकर PHC ला जा</string>
+    <string name="risk_green">नियमित काळजी</string>
+    <string name="danger_signs_found">आढळलेली धोक्याची लक्षणे</string>
+    <string name="warning_signs_found">आढळलेली लक्षणे</string>
+    <string name="check_result">तपासणी निकाल</string>
+    <string name="refer_today_action">आता PHC ला जा</string>
+    <string name="visit_phc_soon_action">लवकर PHC ला भेट द्या</string>
+    <string name="refer_if_worried">काळजी वाटल्यास रेफर करा</string>
+    <string name="listen_again">ऐका</string>
+    <string name="save_finish">जतन करा</string>
+    <string name="retry_msg">नीट ऐकू आले नाही, कृपया पुन्हा बोला</string>
+    <string name="no_sign_found">यात धोक्याचे लक्षण आढळले नाही</string>
+    <string name="add_detail_hint">अधिक माहिती जोडा किंवा लक्षणे नाहीत हे निश्चित करा</string>
+    <string name="edit_text">मजकूर बदला</string>
+    <string name="processing">तपासत आहे...</string>
+    <string name="type_title">लक्षणे लिहा</string>
+    <string name="checklist_title">दिसणारी लक्षणे निवडा</string>
+    <string name="check">तपासा</string>
+    <string name="log_empty">अजून नोंदी नाहीत</string>
+    <string name="ambulance_number">रुग्णवाहिका क्रमांक</string>
+    <string name="call_ambulance">रुग्णवाहिका बोलवा</string>
+    <string name="referral">रेफरल</string>
+    <string name="signs_guide">धोक्याची लक्षणे</string>
+
+    <string name="back">मागे</string>
+    <string name="language">भाषा</string>
+    <string name="voice_speed">आवाजाचा वेग</string>
+    <string name="about">माहिती</string>
+    <string name="ambulance_note">राज्यानुसार क्रमांक बदलतो, तपासा.</string>
+    <string name="version">आवृत्ती</string>
+    <string name="lang_mr">मराठी</string>
+    <string name="lang_hi">हिंदी</string>
+    <string name="lang_en">EN</string>
+
+    <!-- Sign display names (display only; ids/levels come from danger_signs.json). -->
+    <string name="sign_heavy_bleeding">जास्त रक्तस्राव</string>
+    <string name="sign_convulsions">झटके / फिट</string>
+    <string name="sign_severe_headache">तीव्र डोकेदुखी</string>
+    <string name="sign_blurred_vision">धूसर दिसणे</string>
+    <string name="sign_reduced_fetal_movement">बाळाची हालचाल कमी</string>
+    <string name="sign_severe_abdominal_pain">पोटात तीव्र वेदना</string>
+    <string name="sign_breathlessness">दम लागणे</string>
+    <string name="sign_water_leaking">पाणी जाणे</string>
+    <string name="sign_fever">ताप</string>
+    <string name="sign_swelling">सूज</string>
+    <string name="sign_headache_mild">डोकेदुखी</string>
+    <string name="sign_vomiting">उलट्या</string>
+</resources>

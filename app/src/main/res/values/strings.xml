@@ -1,3 +1,69 @@
 <resources>
-    <string name="app_name">ASHAVaani</string>
+    <string name="app_name">ASHA Vaani</string>
+    <string name="speak">Tap and speak</string>
+    <string name="type_instead">Type instead</string>
+    <string name="select_signs">Select signs</string>
+    <string name="case_log">Case log</string>
+    <string name="settings">Settings</string>
+    <string name="home">Home</string>
+    <string name="disclaimer">Decision support only, not a diagnosis.</string>
+    <string name="listening">Listening...</string>
+    <string name="stop">Stop</string>
+    <string name="confirm_title">Is this correct?</string>
+    <string name="you_said">You said</string>
+    <string name="tap_to_edit">Tap to edit</string>
+    <string name="correct">Correct</string>
+    <string name="speak_again">Speak again</string>
+    <string name="no_danger">No danger signs</string>
+    <string name="result">Result</string>
+    <string name="risk_red">Refer today</string>
+    <string name="risk_yellow">Visit PHC soon</string>
+    <string name="risk_green">Routine care</string>
+    <string name="danger_signs_found">Danger signs found</string>
+    <string name="warning_signs_found">Warning signs found</string>
+    <string name="check_result">Check result</string>
+    <string name="refer_today_action">Go to PHC now</string>
+    <string name="visit_phc_soon_action">Visit PHC soon</string>
+    <string name="refer_if_worried">Refer if worried</string>
+    <string name="listen_again">Listen again</string>
+    <string name="save_finish">Save and finish</string>
+    <string name="retry_msg">Didn\'t catch that, please speak again</string>
+    <string name="no_sign_found">No danger sign found in this text</string>
+    <string name="add_detail_hint">Add more detail, or confirm no danger signs</string>
+    <string name="edit_text">Edit text</string>
+    <string name="processing">Analyzing...</string>
+    <string name="type_title">Type the symptoms</string>
+    <string name="checklist_title">Tap the signs you see</string>
+    <string name="check">Check</string>
+    <string name="log_empty">No cases yet</string>
+    <string name="ambulance_number">Ambulance number</string>
+    <string name="call_ambulance">Call ambulance</string>
+    <string name="referral">Referral</string>
+    <string name="signs_guide">Danger signs</string>
+
+    <!-- Added for Stage 1 UI (not in the UI_SPEC table). -->
+    <string name="back">Back</string>
+    <string name="language">Language</string>
+    <string name="voice_speed">Voice speed</string>
+    <string name="about">About</string>
+    <string name="ambulance_note">Set per state, verify.</string>
+    <string name="version">Version</string>
+    <string name="processing_subtitle">Checking the symptoms</string>
+    <string name="lang_mr">मराठी</string>
+    <string name="lang_hi">हिंदी</string>
+    <string name="lang_en">EN</string>
+
+    <!-- Sign names: English here; mr/hi names in values-hi/values-mr, native review pending. -->
+    <string name="sign_heavy_bleeding">Heavy bleeding</string>
+    <string name="sign_convulsions">Convulsions / fits</string>
+    <string name="sign_severe_headache">Severe headache</string>
+    <string name="sign_blurred_vision">Blurred vision</string>
+    <string name="sign_reduced_fetal_movement">Reduced baby movement</string>
+    <string name="sign_severe_abdominal_pain">Severe abdominal pain</string>
+    <string name="sign_breathlessness">Difficulty breathing</string>
+    <string name="sign_water_leaking">Water leaking</string>
+    <string name="sign_fever">Fever</string>
+    <string name="sign_swelling">Swelling</string>
+    <string name="sign_headache_mild">Mild headache</string>
+    <string name="sign_vomiting">Vomiting</string>
 </resources>

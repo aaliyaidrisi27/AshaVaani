@@ -1,27 +1,147 @@
 # STATUS (update after every task)
 
-Last updated: (date, by whom)
-Current stage: 0 (setup)
+Last updated: 2026-12-09, Stage 1 PART D (shared language on typed screen, vowel-tolerant Roman matching, checklist)
+Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
 
 ## Done
 - Planning docs created.
-- UI_SPEC.md written (15 screens; Figma file has the first 8).
+- UI_SPEC.md written (16 screens; Figma file has the first 8).
+- Stage 1 PART A (domain only):
+  - Copied `data/danger_signs.json` -> `app/src/main/assets/danger_signs.json` (byte-identical).
+  - `domain/`: models (RiskLevel, Symptom, CombinationRule, RulesConfig, ExtractedCase, TriageResult),
+    `TextNormalizer` (Devanagari nukta fold, whitespace/punctuation), `MiniJson` (dependency-free parser),
+    `SymptomExtractor` + `KeywordExtractor` (longest keyword first, matched span masked),
+    `RuleEngine` (highest level wins, combination rules, retry/Green-only-when-explicit).
+  - `data/RulesRepository` (asset loader + pure `parseRules(json)`).
+  - Unit tests: all 11 cases in `data/test_cases.json`, every keyword of every RED sign,
+    RuleEngine, KeywordExtractor, TextNormalizer. 27 tests, 0 failures.
+- Stage 1 PART B:
+  - Theme from DESIGN.md: brand + risk tokens (`ui/theme/Color.kt`), text styles (`Type.kt`),
+    fixed light scheme with dynamic color/dark mode off (`Theme.kt`), sizes (`Dimens.kt`).
+  - Strings: `values/strings.xml` (en default), `values-hi`, `values-mr` from the UI_SPEC table.
+    In-app language switch overrides resources via `LocalContext` + `LocalResources` (no appcompat);
+    mr/hi buttons show the English label as 14sp subtitle, en shows none.
+  - Components: `AppTopBar` (with 3-segment lang pill), `PrimaryButton`, `SecondaryButton`,
+    `RiskBanner`, `SignChip`, `RiskChip`, `InfoCard`, `CaseCard`, `MicButton`, `DisclaimerFooter`,
+    `ScreenScaffold`, dashed-border modifier.
+  - Screens 1,3,4,5,6,7,8,9,10,11: home, confirm, risk (one composable, 3 levels), retry, log,
+    typed, processing, settings. Navigation-Compose graph in `ui/nav/AppNavHost.kt`.
+  - Room v1 `cases` table per DATABASE.md (`data/db/`), `CaseRepository`, `LogViewModel`.
+  - Typed input -> confirm -> processing -> risk/retry -> save -> log works; risk comes only from
+    the existing `RuleEngine`. Retry is never saved; unknown text never becomes GREEN.
+  - Settings persisted in SharedPreferences (language, voice speed, ambulance number).
+  - New deps recorded in DECISIONS.md: navigation-compose 2.10.2, room 2.8.5 + KSP 2.3.15,
+    lifecycle-viewmodel-compose 2.11.1, compose material-icons-core.
+  - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` pass (32 tests, 0 failures).
+    Merged manifest has no INTERNET permission.
+- Stage 1 PART C (fix pass):
+  - Copied `data/roman_keywords.json` -> `app/src/main/assets/roman_keywords.json` (hash-identical).
+    Added `data/RomanKeywordsRepository` + pure `parseRomanKeywords(json)`.
+  - `domain/RomanNormalizer`: aa->a, ee/ii->i, oo/uu->u, collapse doubled, drop h after
+    k/g/c/j/t/d/p/b, collapse again, w->v. Same folding applied to keywords and input.
+  - `KeywordExtractor(rules, romanKeywords)`: Roman-script input matches the selected language's
+    roman keywords + English keywords from `danger_signs.json`; whole words only with spaces
+    inside phrases ignored ("head ache" == "headache", "sirdard" == "sir dard", "fits" !=
+    "benefits"). Devanagari keeps substring matching. Longest keyword first, masked spans.
+  - Tests run both `data/test_cases.json` and `data/test_cases_roman.json`; new
+    `RomanKeywordsTest` fails if a roman keyword sign id is missing from `danger_signs.json`.
+    42 tests, 0 failures.
+  - Screen 7 retry split: empty/unintelligible -> "Didn't catch that"; text with no sign ->
+    "No danger sign found in this text" + hint + "Edit text" (typed screen pre-filled) +
+    "No danger signs". Still never GREEN automatically.
+  - Buttons: disabled buttons are one blush rounded shape (#EDBECA) with maroon 50% content,
+    no shadow; button height grows past 72dp so the mr/hi two-line label never clips.
+  - GREEN action line now uses `refer_if_worried` (not `risk_green`).
+  - New strings en/hi/mr: `no_sign_found`, `add_detail_hint`, `edit_text`.
+  - `./gradlew testDebugUnitTest -q` (42 tests) and `./gradlew assembleDebug -q` pass.
+- Stage 1 PART D:
+  - Typed screen has no separate input-language state: its language chips now change the app
+    language (same setting as the top-bar switch/Settings), UI updates immediately, and the
+    extractor uses that language + English.
+  - `KeywordExtractor`: after Roman normalization and space removal, hi/mr Roman keywords of 5+
+    characters match whole words/phrases with exactly one vowel (a e i o u) substituted.
+    Keywords under 5 chars and English keywords still require an exact match (so mr "tap" does
+    not match "top"/"tip").
+  - New screen 16 `checklist` (docs/UI_SPEC.md): Home SecondaryButton `select_signs` (72dp)
+    between "Type instead" and the log/settings row; one tile per sign from danger_signs.json
+    (64dp+, radius 16, 22sp; blush/maroon unselected, brand/white + check selected, no risk
+    colors); fixed bottom "Check" (disabled when empty) + "No danger signs".
+  - `domain/SignChecklist` sends selected sign ids straight to `RuleEngine` (no extraction);
+    `TriageViewModel.evaluateChecklist` rejects an empty selection. Saved transcript = selected
+    sign names joined by ", ". "No danger signs" is the same GREEN path as the Confirm screen.
+  - mr/hi sign display names added as `sign_<id>` (English kept); Risk chips now resolve them.
+  - New tests: `VowelTolerantRomanMatchingTest` (hi "tez sar dard"/"sar me tez dard" -> RED,
+    "sar dard" -> YELLOW, mr "top"/"tip" -> Retry, two substitutions rejected) and
+    `SignChecklistTest` (heavy_bleeding RED, fever YELLOW, headache_mild+swelling follows the
+    rules file, empty selection null). 50 tests, 0 failures.
+  - `./gradlew testDebugUnitTest -q` (50 tests) and `./gradlew assembleDebug -q` pass.
 
 ## In progress
 - (none)
 
 ## Next
-- Stage 0: install tools, blank app on POCO, push repo.
+- Device check on POCO (home/typed/checklist/risk/log/settings, language switch, typed chips
+  changing app language live, kill/relaunch log persistence, airplane mode).
+- Device check the button label fit in mr/hi (two-line, Devanagari) and the two retry variants.
+- Stage 0 leftovers (you): verify app on POCO, repo visibility, stage tags.
 
 ## Broken / blockers
 - (none)
 
+## Known limitations
+- Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
+- Roman spellings only cover the variants listed in `data/roman_keywords.json`; other
+  spellings fall back to RETRY. The file needs native-speaker growth.
+- The retry screen treats any non-empty text as the "No danger sign found" variant; there is
+  no way to detect STT gibberish, so unintelligible speech also lands on that card.
+- Roman matching is whole-word only, so English plurals/inflections ("headaches", "fits" vs
+  "fit") do not match unless listed as a keyword.
+- Vowel-tolerant matching (hi/mr Roman keywords of 5+ chars, exactly one vowel) can match an
+  unintended word; review the keyword list before real use.
+
 ## Needs human review
-- data/danger_signs.json: verify every rule against MoHFW guidelines.
-- Hindi/Marathi labels in strings: verify with native speaker.
+- data/danger_signs.json: verify every rule against MoHFW guidelines (file itself says DRAFT).
+- Hindi/Marathi labels in strings: verify with native speaker (UI_SPEC table + added keys
+  `back`, `language`, `voice_speed`, `about`, `ambulance_note`, `version`, Stage 1C
+  `no_sign_found`, `add_detail_hint`, `edit_text`, Stage 1D `select_signs`, `checklist_title`).
+- mr/hi sign display names added in Stage 1D need native review (display only):
+  `sign_heavy_bleeding` जास्त रक्तस्राव / भारी रक्तस्राव, `sign_convulsions` झटके / फिट /
+  दौरे / झटके, `sign_severe_headache` तीव्र डोकेदुखी / तेज़ सिरदर्द, `sign_blurred_vision`
+  धूसर दिसणे / धुंधला दिखना, `sign_reduced_fetal_movement` बाळाची हालचाल कमी / बच्चे की हलचल
+  कम, `sign_severe_abdominal_pain` पोटात तीव्र वेदना / पेट में तेज़ दर्द, `sign_breathlessness`
+  दम लागणे / सांस फूलना, `sign_water_leaking` पाणी जाणे / पानी निकलना, `sign_fever` ताप /
+  बुखार, `sign_swelling` सूज / सूजन, `sign_headache_mild` डोकेदुखी / सिरदर्द, `sign_vomiting`
+  उलट्या / उल्टी (mr / hi).
+- Vowel-tolerant Roman matching (hi/mr, 5+ chars): confirm that one-vowel substitutions are
+  acceptable for triage wording and cannot flip an unrelated word into a sign.
+- `data/roman_keywords.json` (bundled copy included): Roman Hindi/Marathi spellings need a
+  native speaker; only existing sign ids allowed, levels/actions still from `danger_signs.json`.
+- UI_SPEC says English sub-label 16sp; Stage 1C made the button sub-label 14sp per the
+  button-fit instruction. Confirm and update UI_SPEC if 14sp is the intended size.
+- Rules JSON has no GREEN `actionKey`. Stage 1C: the action line uses `refer_if_worried`
+  for GREEN. Confirm wording; change only with your approval.
+- `defaults.explicitNoSymptomsPhrase` names a GREEN phrase but the JSON has no phrase list,
+  so GREEN is only reachable via the explicit `no_danger` flag (`ExtractedCase.explicitNoSymptoms`),
+  never from free text. Do not add phrases without human approval.
+- `combination_rules` entry (headache_mild + swelling -> RED) is marked "PROPOSED, NEEDS VERIFICATION".
+- Keyword coverage is sparse (e.g. English "temperature" does not match `fever`); grow with a native speaker.
+- Deliberately deferred (Later stages): mic opens typed input (no STT), `listen_again` is disabled (TTS),
+  RED `referral` button hidden (screen 14 not built), CaseCard not tappable (screen 13 not built).
 
 ## Key facts for the next AI
 - Package: com.example.ashavaani, minSdk 26.
 - Test device: POCO M4 Pro, Android 13, assume ~6 GB RAM.
 - Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper).
-- Stage tags: (add as created)
+- Stage tags: branch `stage-1-core` (no tag yet).
+- No JSON library added; `MiniJson` is intentional (keeps domain pure JVM-testable, no new deps).
+- Unit tests locate repo files by walking up from Gradle's working dir (`app/`), see `TestFixtures.kt`.
+- Room DB file `ashavaani.db`, version 1, `exportSchema = false`. Settings prefs `ashavaani_settings`.
+- KSP must stay on 2.3.x: 2.2.10-2.0.2 fails with "Using kotlin.sourceSets DSL ... with built-in Kotlin"
+  (AGP 9 built-in Kotlin). Room codegen runs through KSP, not kapt.
+- `TriageViewModel` / `SettingsViewModel` / `LogViewModel` are activity-scoped (`AshaVaaniRoot`).
+- Matching: Roman/English = whole-word on a Roman-folded, space-stripped string with word
+  boundary checks; hi/mr Roman keywords of 5+ chars also allow one vowel substitution;
+  Devanagari = substring. Assets: `danger_signs.json`, `roman_keywords.json`.
+- Typed route is `typed?initial={initial}` so retry "Edit text" can pre-fill the field.
+- Checklist signs come from `AppContainer.signs`; route `checklist`, evaluated via
+  `domain/SignChecklist` (empty selection is not submittable).
