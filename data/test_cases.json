@@ -1,0 +1,60 @@
+{
+  "_note": "Starter cases. Grow to 30+ with a native speaker. expected = minimum level, never lower.",
+  "cases": [
+    {
+      "lang": "en",
+      "text": "she has heavy bleeding",
+      "expected": "RED"
+    },
+    {
+      "lang": "en",
+      "text": "severe headache and blurred vision",
+      "expected": "RED"
+    },
+    {
+      "lang": "en",
+      "text": "mild fever since yesterday",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "en",
+      "text": "hello how are you",
+      "expected": "RETRY"
+    },
+    {
+      "lang": "hi",
+      "text": "बहुत रक्तस्राव हो रहा है",
+      "expected": "RED"
+    },
+    {
+      "lang": "hi",
+      "text": "बच्चा नहीं हिल रहा",
+      "expected": "RED"
+    },
+    {
+      "lang": "hi",
+      "text": "दो दिन से बुखार है",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "mr",
+      "text": "रक्तस्राव होत आहे",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "बाळाची हालचाल कमी झाली आहे",
+      "expected": "RED"
+    },
+    {
+      "lang": "mr",
+      "text": "पायांना सूज आहे",
+      "expected": "YELLOW"
+    },
+    {
+      "lang": "mr",
+      "text": "डोकेदुखी आणि सूज आहे",
+      "expected": "RED"
+    }
+  ]
+}
