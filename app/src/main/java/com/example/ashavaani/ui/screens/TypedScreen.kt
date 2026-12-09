@@ -40,16 +40,16 @@ import com.example.ashavaani.ui.theme.BrandPrimary
 import com.example.ashavaani.ui.theme.BrandPrimaryContainer
 import com.example.ashavaani.ui.theme.Dimens
 
-/** Screen 9: typed input with an explicit extraction language. */
+/** Screen 9: typed input. The language chips change the app language. */
 @Composable
 fun TypedScreen(
-    initialLanguage: AppLanguage,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
     initialText: String = "",
-    onCheck: (String, AppLanguage) -> Unit,
+    onCheck: (String) -> Unit,
     onBack: () -> Unit
 ) {
     var text by rememberSaveable { mutableStateOf(initialText) }
-    var extractionLanguage by rememberSaveable { mutableStateOf(initialLanguage) }
 
     ScreenScaffold(
         showBack = true,
@@ -91,17 +91,17 @@ fun TypedScreen(
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppLanguage.entries.forEach { language ->
-                val selected = language == extractionLanguage
+            AppLanguage.entries.forEach { option ->
+                val selected = option == language
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(Dimens.RadiusChip))
                         .background(if (selected) BrandPrimary else BrandPrimaryContainer)
-                        .clickable { extractionLanguage = language }
+                        .clickable { onLanguageChange(option) }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Text(
-                        text = stringResource(language.labelRes),
+                        text = stringResource(option.labelRes),
                         style = AppText.chip,
                         color = if (selected) Color.White else BrandOnBackground
                     )
@@ -112,7 +112,7 @@ fun TypedScreen(
         Spacer(Modifier.height(20.dp))
         PrimaryButton(
             labelRes = R.string.check,
-            onClick = { if (text.isNotBlank()) onCheck(text.trim(), extractionLanguage) },
+            onClick = { if (text.isNotBlank()) onCheck(text.trim()) },
             enabled = text.isNotBlank()
         )
         Spacer(Modifier.height(8.dp))

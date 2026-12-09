@@ -38,6 +38,7 @@ fun HomeScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onSpeak: () -> Unit,
     onTypeInstead: () -> Unit,
+    onChecklist: () -> Unit,
     onCaseLog: () -> Unit,
     onSettings: () -> Unit
 ) {
@@ -77,6 +78,11 @@ fun HomeScreen(
             labelRes = R.string.type_instead,
             onClick = onTypeInstead,
             minor = true
+        )
+        Spacer(Modifier.height(12.dp))
+        SecondaryButton(
+            labelRes = R.string.select_signs,
+            onClick = onChecklist
         )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

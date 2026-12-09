@@ -28,7 +28,7 @@ Kotlin, Jetpack Compose, Material3. Sizes in dp (Figma frames are 360x800, 1px =
 Stage 1 = build now. Later = skip until PLAN says.
 
 ### 1 `home` (Stage 1)
-TopBar(title app_name, lang switch). Illustration (simple pregnant woman + health worker, 120 tall, centered; may be vector placeholder). MicButton centered (tap -> `listening` if STT available else `typed`). Label `speak` 28sp bold + English subtitle. SecondaryButton(56) `type_instead` -> `typed`. Bottom row two SecondaryButtons (equal width): `case_log` -> `log`, `settings` -> `settings`. Footer.
+TopBar(title app_name, lang switch). Illustration (simple pregnant woman + health worker, 120 tall, centered; may be vector placeholder). MicButton centered (tap -> `listening` if STT available else `typed`). Label `speak` 28sp bold + English subtitle. SecondaryButton(56) `type_instead` -> `typed`. SecondaryButton(72) `select_signs` -> `checklist`. Bottom row two SecondaryButtons (equal width): `case_log` -> `log`, `settings` -> `settings`. Footer.
 
 ### 2 `listening` (Stage 3)
 Same as Home but MicButton active, text `listening` 28sp, PrimaryButton `stop` (square icon) -> `processing`.
@@ -46,7 +46,7 @@ TopBar. InfoCard(centered): mic icon in 64 circle (#EDBECA), `retry_msg` 22sp bo
 TopBar(back, title `case_log`). LazyColumn of CaseCards newest first. Empty state: dashed-border InfoCard `log_empty` with icon. Bottom SecondaryButton `home`. Data from Room.
 
 ### 9 `typed` (Stage 1)
-TopBar(back). Title `type_title` 28sp. Large multiline text field (min 6 lines, 22sp, radius 16, white bg, 2dp border #CB7087). Language hint chips (mr/hi/en) set extraction language. PrimaryButton `check` -> `confirm` (or straight to result). Keyboard-safe (imePadding).
+TopBar(back). Title `type_title` 28sp. Large multiline text field (min 6 lines, 22sp, radius 16, white bg, 2dp border #CB7087). Language chips (mr/hi/en) labelled `language` change the app language (same setting as the top-bar switch and Settings); extraction uses that language plus English. PrimaryButton `check` -> `confirm` (or straight to result). Keyboard-safe (imePadding).
 
 ### 10 `processing` (Stage 1, shown briefly even for keyword path)
 Centered CircularProgressIndicator 72 (color primary), `processing` 28sp, subtitle English. No buttons; back cancels.
@@ -66,8 +66,11 @@ TopBar(back, `referral`). Large InfoCard summary for PHC doctor: date, signs, ri
 ### 15 `signs_guide` (Later)
 TopBar(back, `signs_guide`). Scrollable list grouped RED / YELLOW (section headers with RiskChip), each row: icon, sign name 20sp; generated from danger_signs.json. Reachable from Home via small link or Settings.
 
+### 16 `checklist` (Stage 1)
+TopBar(back, title `checklist_title`). Scrollable list with one tile per sign in danger_signs.json: min 64 tall, radius 16, name 22sp. Unselected: bg #FFD6DC, maroon text. Selected: bg #CB7087, white text + check icon. No risk colors on tiles. Fixed bottom: PrimaryButton `check` (disabled until at least one tile is selected), SecondaryButton `no_danger`. `check` sends the selected sign ids straight to the RuleEngine (no text extraction); the saved transcript is the selected sign names joined by `, `. `no_danger` -> GREEN as on the Confirm screen. Reachable from Home via SecondaryButton `select_signs`.
+
 ## Navigation (Navigation-Compose)
-home -> typed | listening | log | settings; typed -> confirm; listening -> processing -> confirm; confirm -> processing -> risk | retry; risk -> home (after save) | referral; retry -> listening/home | risk(GREEN); log -> case_detail -> referral.
+home -> typed | listening | checklist | log | settings; typed -> confirm; listening -> processing -> confirm; checklist -> risk; confirm -> processing -> risk | retry; risk -> home (after save) | referral; retry -> listening/home | risk(GREEN); log -> case_detail -> referral.
 
 ## Strings (keys; drafts, native speaker must verify)
 | key | mr | hi | en |
@@ -102,6 +105,8 @@ home -> typed | listening | log | settings; typed -> confirm; listening -> proce
 | retry_msg | नीट ऐकू आले नाही, कृपया पुन्हा बोला | ठीक से सुनाई नहीं दिया, कृपया फिर से बोलें | Didn't catch that, please speak again |
 | processing | तपासत आहे... | जांच रहे हैं... | Analyzing... |
 | type_title | लक्षणे लिहा | लक्षण लिखें | Type the symptoms |
+| checklist_title | दिसणारी लक्षणे निवडा | दिसणारे लक्षण चुनें | Tap the signs you see |
+| select_signs | लक्षणे निवडा | लक्षण चुनें | Select signs |
 | check | तपासा | जांचें | Check |
 | log_empty | अजून नोंदी नाहीत | अभी कोई रिकॉर्ड नहीं | No cases yet |
 | ambulance_number | रुग्णवाहिका क्रमांक | एम्बुलेंस नंबर | Ambulance number |
@@ -109,4 +114,4 @@ home -> typed | listening | log | settings; typed -> confirm; listening -> proce
 | referral | रेफरल | रेफरल | Referral |
 | signs_guide | धोक्याची लक्षणे | खतरे के लक्षण | Danger signs |
 
-Sign display names (`sign_<id>`): agent adds English names from danger_signs.json IDs; mr/hi names are listed in STATUS.md "Needs human review", never guessed silently.
+Sign display names (`sign_<id>`): English names from danger_signs.json IDs. mr/hi display names exist (Stage 1D) and are listed in STATUS.md "Needs human review"; they never change risk levels.

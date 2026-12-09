@@ -2,6 +2,7 @@
     <string name="app_name">आशा वाणी</string>
     <string name="speak">बोला</string>
     <string name="type_instead">लिहून सांगा</string>
+    <string name="select_signs">लक्षणे निवडा</string>
     <string name="case_log">नोंदी</string>
     <string name="settings">सेटिंग्ज</string>
     <string name="home">मुख्य पान</string>
@@ -32,6 +33,7 @@
     <string name="edit_text">मजकूर बदला</string>
     <string name="processing">तपासत आहे...</string>
     <string name="type_title">लक्षणे लिहा</string>
+    <string name="checklist_title">दिसणारी लक्षणे निवडा</string>
     <string name="check">तपासा</string>
     <string name="log_empty">अजून नोंदी नाहीत</string>
     <string name="ambulance_number">रुग्णवाहिका क्रमांक</string>
@@ -48,4 +50,18 @@
     <string name="lang_mr">मराठी</string>
     <string name="lang_hi">हिंदी</string>
     <string name="lang_en">EN</string>
+
+    <!-- Sign display names (display only; ids/levels come from danger_signs.json). -->
+    <string name="sign_heavy_bleeding">जास्त रक्तस्राव</string>
+    <string name="sign_convulsions">झटके / फिट</string>
+    <string name="sign_severe_headache">तीव्र डोकेदुखी</string>
+    <string name="sign_blurred_vision">धूसर दिसणे</string>
+    <string name="sign_reduced_fetal_movement">बाळाची हालचाल कमी</string>
+    <string name="sign_severe_abdominal_pain">पोटात तीव्र वेदना</string>
+    <string name="sign_breathlessness">दम लागणे</string>
+    <string name="sign_water_leaking">पाणी जाणे</string>
+    <string name="sign_fever">ताप</string>
+    <string name="sign_swelling">सूज</string>
+    <string name="sign_headache_mild">डोकेदुखी</string>
+    <string name="sign_vomiting">उलट्या</string>
 </resources>

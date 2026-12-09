@@ -11,9 +11,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ashavaani.domain.Symptom
 import com.example.ashavaani.domain.TextNormalizer
 import com.example.ashavaani.domain.TriageResult
 import com.example.ashavaani.ui.log.LogViewModel
+import com.example.ashavaani.ui.screens.ChecklistScreen
 import com.example.ashavaani.ui.screens.ConfirmScreen
 import com.example.ashavaani.ui.screens.HomeScreen
 import com.example.ashavaani.ui.screens.LogScreen
@@ -35,17 +37,19 @@ object Routes {
     const val RETRY = "retry"
     const val LOG = "log"
     const val SETTINGS = "settings"
+    const val CHECKLIST = "checklist"
 
     /** Typed screen, optionally pre-filled (used by the "Edit text" retry action). */
     fun typed(initialText: String = ""): String = "typed?initial=${Uri.encode(initialText)}"
 }
 
-/** Stage 1 graph: home, typed, confirm, processing, risk, retry, log, settings. */
+/** Stage 1 graph: home, typed, confirm, processing, risk, retry, log, settings, checklist. */
 @Composable
 fun AppNavHost(
     triageViewModel: TriageViewModel,
     logViewModel: LogViewModel,
     settingsViewModel: SettingsViewModel,
+    signs: List<Symptom>,
     navController: NavHostController = rememberNavController()
 ) {
     val triageState by triageViewModel.state.collectAsState()
@@ -61,6 +65,7 @@ fun AppNavHost(
                 // Stage 1 has no speech recognition yet, so the mic opens typed input.
                 onSpeak = { navController.navigate(Routes.typed()) },
                 onTypeInstead = { navController.navigate(Routes.typed()) },
+                onChecklist = { navController.navigate(Routes.CHECKLIST) },
                 onCaseLog = { navController.navigate(Routes.LOG) },
                 onSettings = { navController.navigate(Routes.SETTINGS) }
             )
@@ -76,12 +81,36 @@ fun AppNavHost(
             )
         ) { entry ->
             TypedScreen(
-                initialLanguage = language,
+                language = language,
+                onLanguageChange = settingsViewModel::setLanguage,
                 initialText = entry.arguments?.getString("initial").orEmpty(),
-                onCheck = { text, extractionLanguage ->
-                    triageViewModel.start(extractionLanguage)
+                onCheck = { text ->
+                    triageViewModel.start(language)
                     triageViewModel.updateTranscript(text)
                     navController.navigate(Routes.CONFIRM)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.CHECKLIST) {
+            ChecklistScreen(
+                signs = signs,
+                onCheck = { signIds, transcript ->
+                    triageViewModel.startChecklist(language)
+                    triageViewModel.updateTranscript(transcript)
+                    if (triageViewModel.evaluateChecklist(signIds) != null) {
+                        navController.navigate(Routes.RISK) {
+                            popUpTo(Routes.HOME)
+                        }
+                    }
+                },
+                onNoDanger = {
+                    triageViewModel.startChecklist(language)
+                    triageViewModel.chooseNoDanger()
+                    navController.navigate(Routes.RISK) {
+                        popUpTo(Routes.HOME)
+                    }
                 },
                 onBack = { navController.popBackStack() }
             )

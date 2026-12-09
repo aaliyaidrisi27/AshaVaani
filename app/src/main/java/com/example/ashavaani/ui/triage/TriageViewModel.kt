@@ -7,6 +7,7 @@ import com.example.ashavaani.domain.AppLanguage
 import com.example.ashavaani.domain.ExtractedCase
 import com.example.ashavaani.domain.RuleEngine
 import com.example.ashavaani.domain.SavedCase
+import com.example.ashavaani.domain.SignChecklist
 import com.example.ashavaani.domain.SymptomExtractor
 import com.example.ashavaani.domain.TriageResult
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,21 @@ class TriageViewModel(
     /** Starts a fresh transcript in [language] (also used as extraction language). */
     fun start(language: AppLanguage) {
         _state.value = TriageUiState(language = language)
+    }
+
+    /** Resets state for the checklist path; the app language is the case language. */
+    fun startChecklist(language: AppLanguage) {
+        _state.value = TriageUiState(language = language)
+    }
+
+    /**
+     * Checklist "Check": selected sign ids go straight to the RuleEngine.
+     * Returns null when the selection is empty (not submittable).
+     */
+    fun evaluateChecklist(signIds: List<String>): TriageResult.Risk? {
+        val result = SignChecklist.evaluate(ruleEngine, signIds) ?: return null
+        _state.update { it.copy(result = result) }
+        return result
     }
 
     fun updateTranscript(text: String) {

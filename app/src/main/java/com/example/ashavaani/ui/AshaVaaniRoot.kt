@@ -42,7 +42,8 @@ fun AshaVaaniRoot(container: AppContainer) {
             AppNavHost(
                 triageViewModel = triageViewModel,
                 logViewModel = logViewModel,
-                settingsViewModel = settingsViewModel
+                settingsViewModel = settingsViewModel,
+                signs = container.signs
             )
         }
     }

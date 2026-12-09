@@ -1,11 +1,11 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-09, Stage 1 PART C (Roman keywords, matching, retry variants, button fix)
-Current stage: 1 (core, no AI) — PART A + PART B + PART C done, device check pending
+Last updated: 2026-12-09, Stage 1 PART D (shared language on typed screen, vowel-tolerant Roman matching, checklist)
+Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
 
 ## Done
 - Planning docs created.
-- UI_SPEC.md written (15 screens; Figma file has the first 8).
+- UI_SPEC.md written (16 screens; Figma file has the first 8).
 - Stage 1 PART A (domain only):
   - Copied `data/danger_signs.json` -> `app/src/main/assets/danger_signs.json` (byte-identical).
   - `domain/`: models (RiskLevel, Symptom, CombinationRule, RulesConfig, ExtractedCase, TriageResult),
@@ -54,12 +54,34 @@ Current stage: 1 (core, no AI) — PART A + PART B + PART C done, device check p
   - GREEN action line now uses `refer_if_worried` (not `risk_green`).
   - New strings en/hi/mr: `no_sign_found`, `add_detail_hint`, `edit_text`.
   - `./gradlew testDebugUnitTest -q` (42 tests) and `./gradlew assembleDebug -q` pass.
+- Stage 1 PART D:
+  - Typed screen has no separate input-language state: its language chips now change the app
+    language (same setting as the top-bar switch/Settings), UI updates immediately, and the
+    extractor uses that language + English.
+  - `KeywordExtractor`: after Roman normalization and space removal, hi/mr Roman keywords of 5+
+    characters match whole words/phrases with exactly one vowel (a e i o u) substituted.
+    Keywords under 5 chars and English keywords still require an exact match (so mr "tap" does
+    not match "top"/"tip").
+  - New screen 16 `checklist` (docs/UI_SPEC.md): Home SecondaryButton `select_signs` (72dp)
+    between "Type instead" and the log/settings row; one tile per sign from danger_signs.json
+    (64dp+, radius 16, 22sp; blush/maroon unselected, brand/white + check selected, no risk
+    colors); fixed bottom "Check" (disabled when empty) + "No danger signs".
+  - `domain/SignChecklist` sends selected sign ids straight to `RuleEngine` (no extraction);
+    `TriageViewModel.evaluateChecklist` rejects an empty selection. Saved transcript = selected
+    sign names joined by ", ". "No danger signs" is the same GREEN path as the Confirm screen.
+  - mr/hi sign display names added as `sign_<id>` (English kept); Risk chips now resolve them.
+  - New tests: `VowelTolerantRomanMatchingTest` (hi "tez sar dard"/"sar me tez dard" -> RED,
+    "sar dard" -> YELLOW, mr "top"/"tip" -> Retry, two substitutions rejected) and
+    `SignChecklistTest` (heavy_bleeding RED, fever YELLOW, headache_mild+swelling follows the
+    rules file, empty selection null). 50 tests, 0 failures.
+  - `./gradlew testDebugUnitTest -q` (50 tests) and `./gradlew assembleDebug -q` pass.
 
 ## In progress
 - (none)
 
 ## Next
-- Device check on POCO (all 8 screens, language switch, kill/relaunch log persistence, airplane mode).
+- Device check on POCO (home/typed/checklist/risk/log/settings, language switch, typed chips
+  changing app language live, kill/relaunch log persistence, airplane mode).
 - Device check the button label fit in mr/hi (two-line, Devanagari) and the two retry variants.
 - Stage 0 leftovers (you): verify app on POCO, repo visibility, stage tags.
 
@@ -74,17 +96,28 @@ Current stage: 1 (core, no AI) — PART A + PART B + PART C done, device check p
   no way to detect STT gibberish, so unintelligible speech also lands on that card.
 - Roman matching is whole-word only, so English plurals/inflections ("headaches", "fits" vs
   "fit") do not match unless listed as a keyword.
+- Vowel-tolerant matching (hi/mr Roman keywords of 5+ chars, exactly one vowel) can match an
+  unintended word; review the keyword list before real use.
 
 ## Needs human review
 - data/danger_signs.json: verify every rule against MoHFW guidelines (file itself says DRAFT).
 - Hindi/Marathi labels in strings: verify with native speaker (UI_SPEC table + added keys
-  `back`, `language`, `voice_speed`, `about`, `ambulance_note`, `version`, and Stage 1C
-  `no_sign_found`, `add_detail_hint`, `edit_text`).
+  `back`, `language`, `voice_speed`, `about`, `ambulance_note`, `version`, Stage 1C
+  `no_sign_found`, `add_detail_hint`, `edit_text`, Stage 1D `select_signs`, `checklist_title`).
+- mr/hi sign display names added in Stage 1D need native review (display only):
+  `sign_heavy_bleeding` जास्त रक्तस्राव / भारी रक्तस्राव, `sign_convulsions` झटके / फिट /
+  दौरे / झटके, `sign_severe_headache` तीव्र डोकेदुखी / तेज़ सिरदर्द, `sign_blurred_vision`
+  धूसर दिसणे / धुंधला दिखना, `sign_reduced_fetal_movement` बाळाची हालचाल कमी / बच्चे की हलचल
+  कम, `sign_severe_abdominal_pain` पोटात तीव्र वेदना / पेट में तेज़ दर्द, `sign_breathlessness`
+  दम लागणे / सांस फूलना, `sign_water_leaking` पाणी जाणे / पानी निकलना, `sign_fever` ताप /
+  बुखार, `sign_swelling` सूज / सूजन, `sign_headache_mild` डोकेदुखी / सिरदर्द, `sign_vomiting`
+  उलट्या / उल्टी (mr / hi).
+- Vowel-tolerant Roman matching (hi/mr, 5+ chars): confirm that one-vowel substitutions are
+  acceptable for triage wording and cannot flip an unrelated word into a sign.
 - `data/roman_keywords.json` (bundled copy included): Roman Hindi/Marathi spellings need a
   native speaker; only existing sign ids allowed, levels/actions still from `danger_signs.json`.
 - UI_SPEC says English sub-label 16sp; Stage 1C made the button sub-label 14sp per the
   button-fit instruction. Confirm and update UI_SPEC if 14sp is the intended size.
-- Sign display names exist in English only; mr/hi fall back to English on purpose (not guessed).
 - Rules JSON has no GREEN `actionKey`. Stage 1C: the action line uses `refer_if_worried`
   for GREEN. Confirm wording; change only with your approval.
 - `defaults.explicitNoSymptomsPhrase` names a GREEN phrase but the JSON has no phrase list,
@@ -107,5 +140,8 @@ Current stage: 1 (core, no AI) — PART A + PART B + PART C done, device check p
   (AGP 9 built-in Kotlin). Room codegen runs through KSP, not kapt.
 - `TriageViewModel` / `SettingsViewModel` / `LogViewModel` are activity-scoped (`AshaVaaniRoot`).
 - Matching: Roman/English = whole-word on a Roman-folded, space-stripped string with word
-  boundary checks; Devanagari = substring. Assets: `danger_signs.json`, `roman_keywords.json`.
+  boundary checks; hi/mr Roman keywords of 5+ chars also allow one vowel substitution;
+  Devanagari = substring. Assets: `danger_signs.json`, `roman_keywords.json`.
 - Typed route is `typed?initial={initial}` so retry "Edit text" can pre-fill the field.
+- Checklist signs come from `AppContainer.signs`; route `checklist`, evaluated via
+  `domain/SignChecklist` (empty selection is not submittable).
