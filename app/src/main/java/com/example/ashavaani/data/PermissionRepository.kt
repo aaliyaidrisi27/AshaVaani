@@ -17,6 +17,7 @@ class PermissionRepository(context: Context) {
     }
 
     private companion object {
+
         const val PREFS_NAME = "ashavaani_permissions"
         const val KEY_MIC_ASKED = "mic_asked"
     }
