@@ -9,7 +9,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-        <!-- Stage 3: recognizer lookup on API 26-30 (package visibility, targetSdk 37). -->
+        <!-- Stage 3: recognizer discovery + service binding (package visibility, targetSdk 37). -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
