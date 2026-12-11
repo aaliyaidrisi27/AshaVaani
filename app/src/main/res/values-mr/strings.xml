@@ -9,6 +9,22 @@
     <string name="disclaimer">केवळ निर्णय सहाय्य, निदान नाही.</string>
     <string name="listening">ऐकत आहे...</string>
     <string name="stop">थांबवा</string>
+    <!-- Stage 3: microphone permission + listening states. -->
+    <string name="permission_title">मायक्रोफोन हवा आहे</string>
+    <string name="permission_rationale">आशा वाणी तुमचे बोलणे ऐकून याच फोनवर मजकूर करते. आवाज कुठेही पाठवला जात नाही.</string>
+    <string name="permission_allow">मायक्रोफोनला परवानगी द्या</string>
+    <string name="permission_not_now">आता नको</string>
+    <string name="permission_denied_title">मायक्रोफोन बंद आहे</string>
+    <string name="permission_denied_message">तुम्ही लिहून किंवा लक्षणे निवडून सांगू शकता. आवाजासाठी मायक्रोफोनची परवानगी द्या.</string>
+    <string name="open_app_settings">अ‍ॅप सेटिंग्ज उघडा</string>
+    <string name="try_microphone_again">मायक्रोफोन पुन्हा वापरा</string>
+    <string name="voice_unavailable">या भाषेत आवाज इनपुट या फोनवर उपलब्ध नाही</string>
+    <string name="voice_unavailable_hint">लिहून सांगा किंवा दुसरी भाषा वापरा.</string>
+    <string name="try_hindi">हिंदीत वापरा</string>
+    <string name="voice_input_settings">आवाज इनपुट सेटिंग्ज</string>
+    <string name="listening_hint">आता बोला</string>
+    <string name="voice_error">आवाज इनपुट झाला नाही. लिहून सांगा.</string>
+    <string name="try_again">पुन्हा प्रयत्न करा</string>
     <string name="confirm_title">हे बरोबर आहे का?</string>
     <string name="you_said">तुम्ही सांगितले</string>
     <string name="tap_to_edit">बदलण्यासाठी स्पर्श करा</string>

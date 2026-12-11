@@ -39,7 +39,9 @@ fun ConfirmScreen(
     onCorrect: () -> Unit,
     onSpeakAgain: () -> Unit,
     onNoDanger: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Debug builds only: active STT engine name. */
+    debugEngineName: String? = null
 ) {
     ScreenScaffold(
         showBack = true,
@@ -48,6 +50,13 @@ fun ConfirmScreen(
             .verticalScroll(rememberScrollState())
             .imePadding()
     ) {
+        debugEngineName?.let {
+            Text(
+                text = it,
+                style = AppText.label,
+                color = BrandOnBackground.copy(alpha = 0.6f)
+            )
+        }
         Text(
             text = stringResource(R.string.confirm_title),
             style = AppText.title,

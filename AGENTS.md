@@ -17,7 +17,7 @@ Project: ASHA Vaani, offline Android maternal triage app. Kotlin + Compose + Roo
 - One heavy model loaded at a time (load, run, free).
 - Keep typed-input debug mode working.
 - All user-visible text in `strings.xml` (en, hi, mr). No hardcoded strings.
-- UI: build screens from docs/UI_SPEC.md (layout, sizes, strings). Colors/sizes from docs/DESIGN.md tokens only. Do not read other docs unless needed.
+- UI: build screens from docs/UI_SPEC_V2.md (layout, sizes, strings). Colors/sizes from docs/DESIGN.md tokens only until the v2 restyle. Do not read other docs unless needed.
 - New dependency or native lib: add one line to docs/DECISIONS.md (name, version, why).
 - Never commit models (*.gguf, *.bin), keystores, local.properties.
 - Same error after 2 attempts: STOP, write the exact error and what you tried in STATUS.md, report. Do not loop.

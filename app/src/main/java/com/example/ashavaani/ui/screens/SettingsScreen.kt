@@ -3,6 +3,7 @@ package com.example.ashavaani.ui.screens
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,7 +59,9 @@ fun SettingsScreen(
     onAmbulanceNumberChange: (String) -> Unit,
     onAutoSpeakChange: (Boolean) -> Unit,
     onTestVoice: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Debug builds only: long-press the version line to open the STT override screen. */
+    onDebugLongPress: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val versionName = remember {
@@ -214,7 +218,18 @@ fun SettingsScreen(
             Text(
                 text = "${stringResource(R.string.version)} $versionName",
                 style = AppText.label,
-                color = BrandOnBackground.copy(alpha = 0.7f)
+                color = BrandOnBackground.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .then(
+                        if (onDebugLongPress != null) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(onLongPress = { onDebugLongPress() })
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
             )
         }
         Spacer(Modifier.height(Dimens.BlockGap))

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ashavaani.AppContainer
 import com.example.ashavaani.ui.log.LogViewModel
+import com.example.ashavaani.ui.listening.ListeningViewModel
 import com.example.ashavaani.ui.nav.AppNavHost
 import com.example.ashavaani.ui.settings.SettingsViewModel
 import com.example.ashavaani.ui.theme.ASHAVaaniTheme
@@ -34,6 +35,11 @@ fun AshaVaaniRoot(container: AppContainer) {
     val logViewModel: LogViewModel = viewModel(
         factory = viewModelFactory { initializer { LogViewModel(container.caseRepository) } }
     )
+    val listeningViewModel: ListeningViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { ListeningViewModel(container.sttController) }
+        }
+    )
 
     val settings by settingsViewModel.settings.collectAsState()
 
@@ -43,7 +49,9 @@ fun AshaVaaniRoot(container: AppContainer) {
                 triageViewModel = triageViewModel,
                 logViewModel = logViewModel,
                 settingsViewModel = settingsViewModel,
+                listeningViewModel = listeningViewModel,
                 ttsSpeaker = container.ttsSpeaker,
+                sttController = container.sttController,
                 signs = container.signs
             )
         }

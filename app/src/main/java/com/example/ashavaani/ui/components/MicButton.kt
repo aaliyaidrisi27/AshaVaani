@@ -24,7 +24,7 @@ import com.example.ashavaani.ui.theme.Dimens
 
 /**
  * 200 dp mic button with two blush halo rings (+24 dp each).
- * [listening] animation belongs to Stage 3 and is intentionally not implemented yet.
+ * [listening] is now used by the Stage 3 Listening screen; the v2 restyle changes sizes.
  */
 @Composable
 fun MicButton(

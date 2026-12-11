@@ -1,7 +1,7 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-11, Stage 2 (spoken advice via Android system TTS)
-Current stage: 2 (TTS) — code done, on-device voice check pending
+Last updated: 2026-12-11, Stage 3 (speech to text, SpeechRecognizer first)
+Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
 
 ## Done
 - Planning docs created.
@@ -94,19 +94,70 @@ Current stage: 2 (TTS) — code done, on-device voice check pending
     `test_voice_sample`. New tests `SpokenTextTest` (en/hi/mr RED/YELLOW/GREEN + edge cases).
   - `./gradlew testDebugUnitTest -q` (62 tests) and `./gradlew assembleDebug -q` pass.
 
+- Stage 3 (speech to text, SpeechRecognizer first):
+  - `speech/SttEngine` interface (`listen`/`stop`/`release`, `SttEvent`) + one selector
+    (`selectSttEngine`, `SttCapabilities`, `SttEngineKind`). Auto order: Whisper (model ready) ->
+    on-device SpeechRecognizer -> unavailable. Release builds always AUTO.
+  - `speech/AndroidSttEngine`: `createOnDeviceSpeechRecognizer` (API 31+) + `EXTRA_PREFER_OFFLINE`;
+    no network path; mr-IN/hi-IN/en-IN tags; partial results; language/error mapping.
+    `speech/SttController` is the single place to add whisper later (`WhisperStt` stub = false).
+  - `speech/MicPermission` (pure state mapper) + `data/PermissionRepository` (asked flag).
+  - `ui/screens/PermissionsScreen`: mic-only rationale / denied / permanently denied / granted-later
+    (`ON_RESUME` re-check, Open app settings). RECORD_AUDIO requested only after the user taps
+    "Allow microphone"; typed input always reachable. Notifications deferred to the reminders stage.
+  - `ui/screens/ListeningScreen` + `ui/listening/ListeningViewModel`: live transcript, stop, retry,
+    voice-unavailable state with Type instead / Try Hindi (explicit) / voice input settings.
+    Back cancels recognition and releases the recognizer (`DisposableEffect`).
+  - Debug-only engine override (`DebugSttOverride`, prefs `ashavaani_debug`, default AUTO) reachable by
+    long-pressing the Settings version line only when `BuildConfig.DEBUG`. English labels live in the
+    debug screen; no release setting or string changes. Active engine name shown on Listening in debug.
+  - Navigation: Home mic -> Permissions (or Listening when granted) -> Listening -> Confirm.
+    Result Back -> Confirm (typed/listening) or Checklist; Confirm Back -> previous entry;
+    Confirm -> Processing keeps Confirm, Processing replaces only itself. Checklist result keeps the
+    checklist on the stack.
+  - Manifest: `RECORD_AUDIO` only; no INTERNET (checked merged debug manifest).
+  - New strings en/hi/mr: permission/voice/listening keys (see below). New deps: navigation-testing
+    (androidTest), lifecycle-runtime-compose (already transitive).
+  - New tests: `SttSelectionTest` (6), `MicPermissionTest` (4); `BackStackTest` instrumented
+    (3 cases; compiled, not run — see blockers).
+  - `./gradlew testDebugUnitTest -q` (72 tests, 0 failures), `assembleDebug -q`,
+    `assembleDebugAndroidTest -q` pass.
+- Stage 3 fix (API < 31 mic crash):
+  - API 31 SpeechRecognizer calls moved out of `AndroidSttEngine` into
+    `speech/SpeechRecognizerCompat`: a `private @RequiresApi(S) object
+    OnDeviceSpeechRecognizerApi31` holds `createOnDeviceSpeechRecognizer` /
+    `isOnDeviceRecognitionAvailable`, so API 26-30 never load/verify those references.
+  - `SpeechRecognizerCompat.isAvailable` = on-device check on 31+, `isRecognitionAvailable`
+    below. `create` = on-device factory on 31+, `createSpeechRecognizer` below (runCatching).
+  - `isAvailable()` in `AndroidSttEngine` now delegates to the compat object; the two direct
+    API 31 calls and the `Build` import are gone.
+  - Manifest: added the `android.speech.RecognitionService` `<queries>` entry for the legacy
+    lookup on API 30 (targetSdk 37 package visibility). Still no INTERNET permission.
+  - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` (72 tests) pass.
+
 ## In progress
 - (none)
 
 ## Next
-- Device check the spoken result: mr/hi/en voices installed, auto-speak on open, tap-to-stop,
+- Device check Stage 3 STT: permission states (allow/deny/deny-forever/grant in settings), mr/hi/en
+  on-device availability, transcript -> Confirm -> edit, back stack, airplane mode.
+- Run the instrumented `BackStackTest` on the POCO after enabling installs (see Blockers).
+- Device check the spoken result (Stage 2): mr/hi/en voices installed, auto-speak on open, tap-to-stop,
   speed slider live, "Test voice", VoiceMissing card + Install voice on a device without mr/hi.
 - Device check on POCO (home/typed/checklist/risk/log/settings, language switch, typed chips
   changing app language live, kill/relaunch log persistence, airplane mode).
 - Device check the button label fit in mr/hi (two-line, Devanagari) and the two retry variants.
 - Stage 0 leftovers (you): verify app on POCO, repo visibility, stage tags.
+- Demo note: showing Marathi voice input needs either an offline mr-IN recognizer pack on the POCO
+  or the Stage 3b Whisper build; hi-IN or typed input is the fallback.
 
 ## Broken / blockers
-- (none)
+- Instrumented tests could not run on the POCO: Gradle's test install uses the
+  `INSTALL_GRANT_RUNTIME_PERMISSIONS` flag and the device rejects it
+  (`SecurityException: You need the android.permission.INSTALL_GRANT_RUNTIME_PERMISSIONS permission`).
+  A manual `adb install -r` also returned `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`.
+  Likely MIUI "Install via USB" / the on-device confirmation. Enable it and confirm on the phone,
+  then run `BackStackTest` (3 cases). No code loop attempted.
 
 ## Known limitations
 - Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
@@ -120,6 +171,9 @@ Current stage: 2 (TTS) — code done, on-device voice check pending
   unintended word; review the keyword list before real use.
 - Spoken output depends on an installed on-device voice; without one the result screen shows
   the VoiceMissing card and stays fully usable (no speech, no risk change).
+- API 26-30 uses the stock `createSpeechRecognizer` (no on-device factory exists). It may
+  route to a network-backed recognizer service even though this app has no INTERNET
+  permission; `EXTRA_PREFER_OFFLINE` is only a hint. Typed input is still the offline fallback.
 
 ## Needs human review
 - data/danger_signs.json: verify every rule against MoHFW guidelines (file itself says DRAFT).
@@ -147,19 +201,37 @@ Current stage: 2 (TTS) — code done, on-device voice check pending
   never from free text. Do not add phrases without human approval.
 - `combination_rules` entry (headache_mild + swelling -> RED) is marked "PROPOSED, NEEDS VERIFICATION".
 - Keyword coverage is sparse (e.g. English "temperature" does not match `fever`); grow with a native speaker.
-- Deliberately deferred (Later stages): mic opens typed input (no STT),
-  RED `referral` button hidden (screen 14 not built), CaseCard not tappable (screen 13 not built).
+- Deliberately deferred (Later stages): v2 UI redesign, whisper.cpp STT (Stage 3b),
+  RED `referral` button hidden (screen 14 not built), CaseCard not tappable (screen 13 not built),
+  notifications permission + reminders (with that stage). Mic now opens Listening (Stage 3).
 - Stage 2 hi/mr strings need native review: `voice_missing` इस भाषा की आवाज़ इंस्टॉल नहीं है /
   या भाषेचा आवाज स्थापित नाही, `install_voice` आवाज़ इंस्टॉल करें / आवाज स्थापित करा,
   `auto_speak` परिणाम अपने आप बोलें / निकाल आपोआप बोला, `test_voice` आवाज़ जांचें / आवाज तपासा,
   `test_voice_sample` आवाज़ की जांच। आज ही रेफर करें। / आवाज तपासणी. आजच रेफर करा. (hi / mr).
 - Spoken sentence order ("<risk word>. <action>. <signs>") is fixed by the Stage 2 instruction;
   confirm it reads naturally when spoken, mainly for GREEN ("Routine care. Refer if worried").
+- Stage 3 hi/mr strings need native review: `permission_title`, `permission_rationale`,
+  `permission_allow`, `permission_not_now`, `permission_denied_title`, `permission_denied_message`,
+  `open_app_settings`, `try_microphone_again`, `voice_unavailable`, `voice_unavailable_hint`,
+  `try_hindi`, `voice_input_settings`, `listening_hint`, `voice_error`, `try_again`.
+- Stage 3 only removes/keeps the mic path: mr/hi on-device recognition quality is not yet tested on
+  the POCO; the debug screen shows which engine was selected.
+- API 26-30 fallback: confirm the stock recognizer may use network (Google app) even with
+  `EXTRA_PREFER_OFFLINE`; decide whether that is acceptable for the offline/privacy promise or
+  whether API < 31 should report "voice unavailable" and route to typing.
 
 ## Key facts for the next AI
 - Package: com.example.ashavaani, minSdk 26.
 - Test device: POCO M4 Pro, Android 13, assume ~6 GB RAM.
-- Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper).
+- Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper yet).
+- Stage 3 STT: `AppContainer.sttController`; `speech/SttController` is the only selector;
+  `speech/SttEngine` contract; `ui/listening/ListeningViewModel`; permissions in
+  `ui/screens/PermissionsScreen` + `data/PermissionRepository`; debug override prefs
+  `ashavaani_debug` (release builds ignore it).
+- Speech recognition is on-device only on API 31+ (`createOnDeviceSpeechRecognizer`); on
+  API 26-30 it uses the stock `createSpeechRecognizer` fallback via `speech/SpeechRecognizerCompat`
+  (API 31 calls isolated in a `@RequiresApi(S)` object). No INTERNET permission, and
+  `RECORD_AUDIO` is requested on mic tap only. Typed route stays available at all times.
 - Stage tags: branch `stage-1-core` (no tag yet).
 - TTS: `AppContainer.ttsSpeaker` (one engine), `speech/TtsSpeaker.kt`; spoken text built by
   `domain/SpokenText` + `ui/spokenTextFor` (localized context). `auto_speak` is in SharedPreferences.

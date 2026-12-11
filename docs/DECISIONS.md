@@ -17,3 +17,13 @@
 - Compose material-icons-core (BOM): back/warning/check/list icons; mic + speaker are local vector drawables.
 - Settings in SharedPreferences, not DataStore: one dependency less; values are language, voice speed, ambulance number.
 - Stage 2 voice: Android system TextToSpeech (offline, device voices only); no cloud TTS, no new dependency.
+- Stage 3 STT: `speech/SttEngine` interface + one selector (`speech/SttSelection`), so the UI never chooses an engine. SpeechRecognizer first; whisper.cpp becomes the shipping default in Stage 3b.
+- On-device recognition only: `createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`; never network recognition, no INTERNET permission. If the on-device language is unavailable, show an explicit "voice not available" state (typed input + Try Hindi + voice-input settings).
+- API 31+ SpeechRecognizer calls live only in `speech/SpeechRecognizerCompat` (`@RequiresApi(S)` object), never in `AndroidSttEngine`, so API 26-30 devices cannot hit VerifyError/NoSuchMethodError. API 26-30 fall back to `createSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`; the stock recognizer service may still use network (hint only) and the manifest declares the `android.speech.RecognitionService` query.
+- RECORD_AUDIO is requested only when the mic is tapped; Permissions screen is mic-only. POST_NOTIFICATIONS is deferred to the reminders stage.
+- STT auto-selection order: whisper.cpp (model present and valid) -> on-device SpeechRecognizer (available) -> unavailable. Debug-only override (Auto / Whisper / SpeechRecognizer) in `ashavaani_debug` prefs, no release setting and no release strings.
+- Whisper (Stage 3b): ggml small q5_1 default, base q5_1 for low-spec, never tiny; sideload only (no download, no INTERNET); one configurable model path; size/checksum check before load; explicit model-missing state; free the model after use.
+- Model sideload: `adb shell run-as` (debug builds) or the app-specific external files dir; `adb push` cannot write `/data/data/<pkg>` directly.
+- Back stack: Result Back -> Confirm (Checklist for the checklist path); Confirm Back -> previous entry screen; Listening Back cancels recognition and releases the mic/engine.
+- lifecycle-runtime-compose 2.11.1 (already on the Compose classpath): ON_RESUME permission re-check after returning from system settings.
+- Navigation-testing 2.10.2 (androidTest only): TestNavHostController for the Stage 3 back-stack tests.

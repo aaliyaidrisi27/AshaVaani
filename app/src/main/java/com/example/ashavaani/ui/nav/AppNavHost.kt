@@ -1,29 +1,42 @@
 package com.example.ashavaani.ui.nav
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ashavaani.BuildConfig
 import com.example.ashavaani.R
+import com.example.ashavaani.domain.AppLanguage
 import com.example.ashavaani.domain.Symptom
 import com.example.ashavaani.domain.TextNormalizer
 import com.example.ashavaani.domain.TriageResult
+import com.example.ashavaani.speech.SttController
 import com.example.ashavaani.speech.TtsSpeaker
 import com.example.ashavaani.speech.TtsState
+import com.example.ashavaani.ui.listening.ListeningViewModel
 import com.example.ashavaani.ui.log.LogViewModel
 import com.example.ashavaani.ui.screens.ChecklistScreen
 import com.example.ashavaani.ui.screens.ConfirmScreen
+import com.example.ashavaani.ui.screens.DebugSttScreen
 import com.example.ashavaani.ui.screens.HomeScreen
+import com.example.ashavaani.ui.screens.ListeningScreen
 import com.example.ashavaani.ui.screens.LogScreen
+import com.example.ashavaani.ui.screens.PermissionsScreen
 import com.example.ashavaani.ui.screens.ProcessingScreen
 import com.example.ashavaani.ui.screens.RetryScreen
 import com.example.ashavaani.ui.screens.RetryVariant
@@ -44,18 +57,23 @@ object Routes {
     const val LOG = "log"
     const val SETTINGS = "settings"
     const val CHECKLIST = "checklist"
+    const val LISTENING = "listening"
+    const val PERMISSIONS = "permissions"
+    const val DEBUG_STT = "debug_stt"
 
     /** Typed screen, optionally pre-filled (used by the "Edit text" retry action). */
     fun typed(initialText: String = ""): String = "typed?initial=${Uri.encode(initialText)}"
 }
 
-/** Stage 1 graph: home, typed, confirm, processing, risk, retry, log, settings, checklist. */
+/** Stage 3 graph: home, permissions, listening, typed, confirm, processing, risk, retry, log, settings, checklist. */
 @Composable
 fun AppNavHost(
     triageViewModel: TriageViewModel,
     logViewModel: LogViewModel,
     settingsViewModel: SettingsViewModel,
+    listeningViewModel: ListeningViewModel,
     ttsSpeaker: TtsSpeaker,
+    sttController: SttController,
     signs: List<Symptom>,
     navController: NavHostController = rememberNavController()
 ) {
@@ -66,15 +84,78 @@ fun AppNavHost(
     NavHost(navController = navController, startDestination = Routes.HOME) {
 
         composable(Routes.HOME) {
+            val context = LocalContext.current
             HomeScreen(
                 language = language,
                 onLanguageChange = settingsViewModel::setLanguage,
-                // Stage 1 has no speech recognition yet, so the mic opens typed input.
-                onSpeak = { navController.navigate(Routes.typed()) },
+                // Mic permission is requested only from the Permissions screen, on mic tap.
+                onSpeak = {
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                    navController.navigate(
+                        if (granted) Routes.LISTENING else Routes.PERMISSIONS
+                    )
+                },
                 onTypeInstead = { navController.navigate(Routes.typed()) },
                 onChecklist = { navController.navigate(Routes.CHECKLIST) },
                 onCaseLog = { navController.navigate(Routes.LOG) },
                 onSettings = { navController.navigate(Routes.SETTINGS) }
+            )
+        }
+
+        composable(Routes.PERMISSIONS) {
+            PermissionsScreen(
+                onGranted = {
+                    navController.navigate(Routes.LISTENING) {
+                        popUpTo(Routes.PERMISSIONS) { inclusive = true }
+                    }
+                },
+                onTypeInstead = {
+                    navController.navigate(Routes.typed()) {
+                        popUpTo(Routes.PERMISSIONS) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.LISTENING) {
+            val context = LocalContext.current
+            val listeningState by listeningViewModel.state.collectAsState()
+            LaunchedEffect(language) { listeningViewModel.start(language) }
+            // Leaving the screen by any route stops recognition and drops the microphone.
+            DisposableEffect(Unit) {
+                onDispose { listeningViewModel.cancel() }
+            }
+            ListeningScreen(
+                state = listeningState,
+                onStop = listeningViewModel::stop,
+                onRetry = { listeningViewModel.start(language) },
+                onTryHindi = { settingsViewModel.setLanguage(AppLanguage.HI) },
+                onTypeInstead = {
+                    navController.navigate(Routes.typed()) {
+                        popUpTo(Routes.LISTENING) { inclusive = true }
+                    }
+                },
+                onVoiceSettings = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+                },
+                onFinal = { text ->
+                    triageViewModel.start(language)
+                    triageViewModel.updateTranscript(text)
+                    navController.navigate(Routes.CONFIRM)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.DEBUG_STT) {
+            DebugSttScreen(
+                selected = sttController.debugEngineKind(),
+                onSelect = sttController::setDebugEngineKind,
+                onBack = { navController.popBackStack() }
             )
         }
 
@@ -107,37 +188,39 @@ fun AppNavHost(
                     triageViewModel.startChecklist(language)
                     triageViewModel.updateTranscript(transcript)
                     if (triageViewModel.evaluateChecklist(signIds) != null) {
-                        navController.navigate(Routes.RISK) {
-                            popUpTo(Routes.HOME)
-                        }
+                        // Keep the checklist on the stack: Result Back returns to it.
+                        navController.navigate(Routes.RISK)
                     }
                 },
                 onNoDanger = {
                     triageViewModel.startChecklist(language)
                     triageViewModel.chooseNoDanger()
-                    navController.navigate(Routes.RISK) {
-                        popUpTo(Routes.HOME)
-                    }
+                    navController.navigate(Routes.RISK)
                 },
                 onBack = { navController.popBackStack() }
             )
         }
 
         composable(Routes.CONFIRM) {
+            val listeningState by listeningViewModel.state.collectAsState()
+            val fromListening =
+                navController.previousBackStackEntry?.destination?.route == Routes.LISTENING
             ConfirmScreen(
                 transcript = triageState.transcript,
                 onTranscriptChange = triageViewModel::updateTranscript,
+                debugEngineName = if (fromListening) listeningState.engineName else null,
                 onCorrect = {
-                    navController.navigate(Routes.PROCESSING) {
-                        popUpTo(Routes.CONFIRM) { inclusive = true }
-                    }
+                    // Keep Confirm: Result Back must return here (docs/UI_SPEC_V2.md).
+                    navController.navigate(Routes.PROCESSING)
                 },
-                onSpeakAgain = { navController.popBackStack(Routes.HOME, inclusive = false) },
-                onNoDanger = {
-                    triageViewModel.chooseNoDanger()
-                    navController.navigate(Routes.RISK) {
+                onSpeakAgain = {
+                    navController.navigate(Routes.LISTENING) {
                         popUpTo(Routes.HOME)
                     }
+                },
+                onNoDanger = {
+                    triageViewModel.chooseNoDanger()
+                    navController.navigate(Routes.RISK)
                 },
                 onBack = { navController.popBackStack() }
             )
@@ -148,8 +231,9 @@ fun AppNavHost(
                 analyze = { triageViewModel.analyze() },
                 onResult = { result ->
                     val target = if (result is TriageResult.Retry) Routes.RETRY else Routes.RISK
+                    // Replace Processing only; Confirm (or Checklist) stays for Back.
                     navController.navigate(target) {
-                        popUpTo(Routes.HOME)
+                        popUpTo(Routes.PROCESSING) { inclusive = true }
                     }
                 },
                 onCancel = { navController.popBackStack() }
@@ -175,7 +259,7 @@ fun AppNavHost(
                     onInstallVoice = { TtsSpeaker.startVoiceInstall(context) },
                     onSave = { triageViewModel.save() },
                     onSaved = { navController.popBackStack(Routes.HOME, inclusive = false) },
-                    onBack = { navController.popBackStack(Routes.HOME, inclusive = false) }
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
@@ -192,9 +276,7 @@ fun AppNavHost(
                 },
                 onNoDanger = {
                     triageViewModel.chooseNoDanger()
-                    navController.navigate(Routes.RISK) {
-                        popUpTo(Routes.HOME)
-                    }
+                    navController.navigate(Routes.RISK)
                 },
                 onBack = { navController.popBackStack(Routes.HOME, inclusive = false) }
             )
@@ -224,7 +306,12 @@ fun AppNavHost(
                 onTestVoice = {
                     ttsSpeaker.speak(context.getString(R.string.test_voice_sample), language)
                 },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onDebugLongPress = if (BuildConfig.DEBUG) {
+                    { navController.navigate(Routes.DEBUG_STT) }
+                } else {
+                    null
+                }
             )
         }
     }

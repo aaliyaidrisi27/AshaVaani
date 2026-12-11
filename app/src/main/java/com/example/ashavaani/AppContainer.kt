@@ -10,6 +10,7 @@ import com.example.ashavaani.domain.KeywordExtractor
 import com.example.ashavaani.domain.RuleEngine
 import com.example.ashavaani.domain.Symptom
 import com.example.ashavaani.domain.SymptomExtractor
+import com.example.ashavaani.speech.SttController
 import com.example.ashavaani.speech.TtsSpeaker
 
 /** Manual dependency graph (no DI framework needed at this size). */
@@ -28,7 +29,11 @@ class AppContainer(context: Context) {
     /** One system TTS engine for the whole app. */
     val ttsSpeaker = TtsSpeaker(appContext)
 
+    /** Speech-to-text selection lives here; the UI only asks for the result. */
+    val sttController = SttController(appContext)
+
     fun shutdown() {
         ttsSpeaker.shutdown()
+        sttController.release()
     }
 }

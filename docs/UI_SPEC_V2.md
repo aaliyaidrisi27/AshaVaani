@@ -107,6 +107,8 @@ Centred welcome mascot, title "स्वागत आहे" with "Welcome · Ch
 ### 3. Permissions
 One screen. Title "ॲपला दोन परवानग्या हव्यात", one instruction line, then two blocks (outline icon, name, one-line reason): Microphone, Notifications. Primary: "परवानग्या द्या" (requests both). Text link: "आता नको" (continue without; Home then shows a mic-off hint and the mic button opens Type/select).
 
+> **Stage 3 note (current implementation):** the permissions screen is **mic-only**. `RECORD_AUDIO` is requested only when the user taps the mic. The notifications row and `POST_NOTIFICATIONS` are deferred to the reminders stage; do not add them before that (docs/DECISIONS.md, PLAN.md). The screen is built with the Stage 1 components/tokens so the v2 restyle can repaint it later.
+
 ### 4. Home
 Header: avatar circle, "नमस्कार", PHC name, language chip (opens Settings → Language). Focal point: large rose mic button (128dp, outline mic icon) with "बोला / Tap and speak". Below: two secondary buttons "लिहा" and "निवडा" (both open Type / select). Section "आज करायचे": today's due reminders (dot coloured by the woman's risk) plus a row to the Danger-sign guide. No statistics widgets.
 
