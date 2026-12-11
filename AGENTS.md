@@ -8,6 +8,8 @@ Project: ASHA Vaani, offline Android maternal triage app. Kotlin + Compose + Roo
 3. Before saying done: `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` must pass.
 4. Update STATUS.md. Propose a commit (see Git rules). Do not commit or push without my approval.
 
+- If the repo does not match STATUS.md (missing stage work, test count lower than recorded), STOP and report. Never recreate earlier stages.
+
 ## Hard rules
 - NEVER invent or edit medical rules. Risk logic comes only from `data/danger_signs.json`. If a rule seems wrong or missing, add a note to STATUS.md "Needs human review" and continue.
 - AI/LLM output must never set the risk level. Unknown input -> retry prompt (not a risk level), never GREEN.
