@@ -1,7 +1,12 @@
 package com.example.ashavaani.ui
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,17 +24,43 @@ val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.EN }
 /**
  * Makes every `stringResource` resolve against [language]. Missing mr/hi keys
  * fall back to the English default resources automatically.
+ *
+ * The localized context is not a [ContextWrapper] around the Activity, so activity-compose
+ * cannot discover its activity-backed owners from `LocalContext`. Capture the real
+ * [ComponentActivity] before overriding `LocalContext` and provide those owners explicitly,
+ * otherwise `rememberLauncherForActivityResult` throws "No ActivityResultRegistryOwner ..."
+ * and back handling loses its dispatcher.
  */
 @Composable
 fun ProvideAppLanguage(language: AppLanguage, content: @Composable () -> Unit) {
     val baseContext = LocalContext.current
+    val activity = remember(baseContext) { baseContext.findActivity() }
     val localized = remember(baseContext, language) { baseContext.withLocale(language) }
     CompositionLocalProvider(
         LocalAppLanguage provides language,
         LocalContext provides localized,
         LocalResources provides localized.resources,
-        content = content
-    )
+        LocalActivity provides activity,
+    ) {
+        if (activity == null) {
+            content()
+        } else {
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides activity,
+                LocalOnBackPressedDispatcherOwner provides activity,
+                content = content
+            )
+        }
+    }
+}
+
+private fun Context.findActivity(): ComponentActivity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is ComponentActivity) return current
+        current = current.baseContext
+    }
+    return current as? ComponentActivity
 }
 
 /** Second line for buttons in mr/hi modes: the same label in English. */

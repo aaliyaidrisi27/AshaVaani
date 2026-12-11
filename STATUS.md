@@ -134,6 +134,18 @@ Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
   - Manifest: added the `android.speech.RecognitionService` `<queries>` entry for the legacy
     lookup on API 30 (targetSdk 37 package visibility). Still no INTERNET permission.
   - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` (72 tests) pass.
+- Stage 3 fix (mic -> permissions crash):
+  - `IllegalStateException: No ActivityResultRegistryOwner was provided via
+    LocalActivityResultRegistryOwner` at `PermissionsScreen.kt` (`rememberLauncherForActivityResult`).
+    Cause: `ProvideAppLanguage` replaces `LocalContext` with `withLocale()` ->
+    `createConfigurationContext`, which is not a `ContextWrapper` around the Activity, so
+    activity-compose's `findOwner(LocalContext)` fallback returns null.
+  - `ui/Localization.kt`: capture the real `ComponentActivity` before overriding `LocalContext`
+    and provide `LocalActivityResultRegistryOwner`, `LocalOnBackPressedDispatcherOwner` and
+    `LocalActivity` explicitly. `LocalLifecycleOwner`, `LocalSavedStateRegistryOwner` and
+    `LocalNavigationEventDispatcherOwner` come from the view tree and are unaffected.
+  - No screen changes; `./gradlew assembleDebug` and `./gradlew testDebugUnitTest` (72 tests, 0
+    failures) pass. Device re-check of mic -> system permission dialog still pending.
 
 ## In progress
 - (none)
