@@ -33,4 +33,9 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         repository.setAmbulanceNumber(digits)
         _settings.update { it.copy(ambulanceNumber = digits) }
     }
+
+    fun setAutoSpeak(enabled: Boolean) {
+        repository.setAutoSpeak(enabled)
+        _settings.update { it.copy(autoSpeak = enabled) }
+    }
 }

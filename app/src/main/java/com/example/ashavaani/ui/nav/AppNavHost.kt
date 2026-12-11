@@ -5,15 +5,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ashavaani.R
 import com.example.ashavaani.domain.Symptom
 import com.example.ashavaani.domain.TextNormalizer
 import com.example.ashavaani.domain.TriageResult
+import com.example.ashavaani.speech.TtsSpeaker
+import com.example.ashavaani.speech.TtsState
 import com.example.ashavaani.ui.log.LogViewModel
 import com.example.ashavaani.ui.screens.ChecklistScreen
 import com.example.ashavaani.ui.screens.ConfirmScreen
@@ -26,6 +31,7 @@ import com.example.ashavaani.ui.screens.RiskScreen
 import com.example.ashavaani.ui.screens.SettingsScreen
 import com.example.ashavaani.ui.screens.TypedScreen
 import com.example.ashavaani.ui.settings.SettingsViewModel
+import com.example.ashavaani.ui.spokenTextFor
 import com.example.ashavaani.ui.triage.TriageViewModel
 
 object Routes {
@@ -49,6 +55,7 @@ fun AppNavHost(
     triageViewModel: TriageViewModel,
     logViewModel: LogViewModel,
     settingsViewModel: SettingsViewModel,
+    ttsSpeaker: TtsSpeaker,
     signs: List<Symptom>,
     navController: NavHostController = rememberNavController()
 ) {
@@ -154,9 +161,18 @@ fun AppNavHost(
             if (result == null) {
                 LaunchedEffect(Unit) { navController.popBackStack(Routes.HOME, inclusive = false) }
             } else {
+                val context = LocalContext.current
+                val ttsState by ttsSpeaker.state.collectAsState()
+                val isSpeaking by ttsSpeaker.isSpeaking.collectAsState()
+                val spokenText = remember(result) { spokenTextFor(context, result) }
                 RiskScreen(
                     result = result,
-                    onListenAgain = { /* Stage 2: TTS */ },
+                    voiceMissing = ttsState == TtsState.VOICE_MISSING,
+                    isSpeaking = isSpeaking,
+                    autoSpeak = settings.autoSpeak,
+                    onListen = { ttsSpeaker.speak(spokenText, language) },
+                    onStopSpeaking = { ttsSpeaker.stop() },
+                    onInstallVoice = { TtsSpeaker.startVoiceInstall(context) },
                     onSave = { triageViewModel.save() },
                     onSaved = { navController.popBackStack(Routes.HOME, inclusive = false) },
                     onBack = { navController.popBackStack(Routes.HOME, inclusive = false) }
@@ -195,11 +211,19 @@ fun AppNavHost(
         }
 
         composable(Routes.SETTINGS) {
+            val context = LocalContext.current
             SettingsScreen(
                 settings = settings,
                 onLanguageChange = settingsViewModel::setLanguage,
-                onVoiceSpeedChange = settingsViewModel::setVoiceSpeed,
+                onVoiceSpeedChange = { speed ->
+                    settingsViewModel.setVoiceSpeed(speed)
+                    ttsSpeaker.setSpeechRate(speed)
+                },
                 onAmbulanceNumberChange = settingsViewModel::setAmbulanceNumber,
+                onAutoSpeakChange = settingsViewModel::setAutoSpeak,
+                onTestVoice = {
+                    ttsSpeaker.speak(context.getString(R.string.test_voice_sample), language)
+                },
                 onBack = { navController.popBackStack() }
             )
         }

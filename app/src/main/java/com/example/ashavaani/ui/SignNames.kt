@@ -2,6 +2,7 @@ package com.example.ashavaani.ui
 
 import androidx.annotation.StringRes
 import com.example.ashavaani.R
+import com.example.ashavaani.domain.SpokenText
 
 /**
  * Sign ids from danger_signs.json -> English display name.
@@ -35,4 +36,16 @@ fun actionTextRes(actionKey: String?): Int? = when (actionKey) {
     "visit_phc_soon" -> R.string.visit_phc_soon_action
     "refer_if_worried" -> R.string.refer_if_worried
     else -> null
+}
+
+/** SpokenText key -> strings.xml. Unknown keys resolve to null; nothing is invented. */
+@StringRes
+fun spokenKeyRes(key: String): Int? = when (key) {
+    SpokenText.RISK_RED -> R.string.risk_red
+    SpokenText.RISK_YELLOW -> R.string.risk_yellow
+    SpokenText.RISK_GREEN -> R.string.risk_green
+    SpokenText.REFER_TODAY -> R.string.refer_today_action
+    SpokenText.VISIT_PHC_SOON -> R.string.visit_phc_soon_action
+    SpokenText.REFER_IF_WORRIED -> R.string.refer_if_worried
+    else -> if (key.startsWith("sign_")) signNameRes(key.removePrefix("sign_")) else null
 }

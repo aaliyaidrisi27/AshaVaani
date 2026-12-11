@@ -8,7 +8,8 @@ import java.util.Locale
 data class AppSettings(
     val language: AppLanguage,
     val voiceSpeed: Float = 1.0f,
-    val ambulanceNumber: String = ""
+    val ambulanceNumber: String = "",
+    val autoSpeak: Boolean = true
 )
 
 /**
@@ -26,7 +27,8 @@ class SettingsRepository(context: Context) {
         return AppSettings(
             language = language,
             voiceSpeed = prefs.getFloat(KEY_VOICE_SPEED, DEFAULT_VOICE_SPEED),
-            ambulanceNumber = prefs.getString(KEY_AMBULANCE_NUMBER, "").orEmpty()
+            ambulanceNumber = prefs.getString(KEY_AMBULANCE_NUMBER, "").orEmpty(),
+            autoSpeak = prefs.getBoolean(KEY_AUTO_SPEAK, DEFAULT_AUTO_SPEAK)
         )
     }
 
@@ -42,12 +44,18 @@ class SettingsRepository(context: Context) {
         prefs.edit().putString(KEY_AMBULANCE_NUMBER, number).apply()
     }
 
+    fun setAutoSpeak(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SPEAK, enabled).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "ashavaani_settings"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_VOICE_SPEED = "voice_speed"
         private const val KEY_AMBULANCE_NUMBER = "ambulance_number"
+        private const val KEY_AUTO_SPEAK = "auto_speak"
         const val DEFAULT_VOICE_SPEED = 1.0f
+        const val DEFAULT_AUTO_SPEAK = true
         const val MIN_VOICE_SPEED = 0.5f
         const val MAX_VOICE_SPEED = 1.5f
     }

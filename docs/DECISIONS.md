@@ -16,3 +16,4 @@
 - Lifecycle-Viewmodel-Compose 2.11.1: activity-scoped ViewModels shared across destinations.
 - Compose material-icons-core (BOM): back/warning/check/list icons; mic + speaker are local vector drawables.
 - Settings in SharedPreferences, not DataStore: one dependency less; values are language, voice speed, ambulance number.
+- Stage 2 voice: Android system TextToSpeech (offline, device voices only); no cloud TTS, no new dependency.

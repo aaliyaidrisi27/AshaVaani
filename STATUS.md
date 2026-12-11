@@ -1,7 +1,7 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-09, Stage 1 PART D (shared language on typed screen, vowel-tolerant Roman matching, checklist)
-Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
+Last updated: 2026-12-11, Stage 2 (spoken advice via Android system TTS)
+Current stage: 2 (TTS) — code done, on-device voice check pending
 
 ## Done
 - Planning docs created.
@@ -75,11 +75,31 @@ Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
     `SignChecklistTest` (heavy_bleeding RED, fever YELLOW, headache_mild+swelling follows the
     rules file, empty selection null). 50 tests, 0 failures.
   - `./gradlew testDebugUnitTest -q` (50 tests) and `./gradlew assembleDebug -q` pass.
+- Stage 2 (spoken advice, Android system TTS, offline):
+  - `speech/TtsSpeaker`: wraps `android.speech.tts.TextToSpeech`, created once in
+    `AppContainer`, shut down from `MainActivity.onDestroy` when finishing. State
+    `INITIALIZING/READY/VOICE_MISSING/ERROR` + `isSpeaking` (UtteranceProgressListener).
+  - Speaks in Locale mr-IN / hi-IN / en-IN (from the app language), prefers an installed
+    (non-network) voice, applies the voice-speed setting live, stops on the next utterance or
+    when leaving the result screen. No INTERNET permission, no cloud TTS.
+  - Manifest `<queries>` for `android.intent.action.TTS_SERVICE`.
+  - `domain/SpokenText.build(result, resolve)` (pure): RED/YELLOW = "<risk word>. <action>.
+    <sign names>", GREEN = "<risk word>. <refer_if_worried>"; actionKey from the rules JSON
+    (`refer_today`) maps to the `_action` string keys; missing names are skipped.
+  - Result screen: "Listen again" enabled (taps stop the current utterance), auto-speak once on
+    open when `auto_speak` is on (default ON), `VoiceMissing` InfoCard + "Install voice"
+    (ACTION_INSTALL_TTS_DATA -> TTS settings fallback). Screen works without voice.
+  - Settings: speed slider updates the engine live, auto-speak switch (persisted), "Test voice".
+  - New strings en/hi/mr: `voice_missing`, `install_voice`, `auto_speak`, `test_voice`,
+    `test_voice_sample`. New tests `SpokenTextTest` (en/hi/mr RED/YELLOW/GREEN + edge cases).
+  - `./gradlew testDebugUnitTest -q` (62 tests) and `./gradlew assembleDebug -q` pass.
 
 ## In progress
 - (none)
 
 ## Next
+- Device check the spoken result: mr/hi/en voices installed, auto-speak on open, tap-to-stop,
+  speed slider live, "Test voice", VoiceMissing card + Install voice on a device without mr/hi.
 - Device check on POCO (home/typed/checklist/risk/log/settings, language switch, typed chips
   changing app language live, kill/relaunch log persistence, airplane mode).
 - Device check the button label fit in mr/hi (two-line, Devanagari) and the two retry variants.
@@ -98,6 +118,8 @@ Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
   "fit") do not match unless listed as a keyword.
 - Vowel-tolerant matching (hi/mr Roman keywords of 5+ chars, exactly one vowel) can match an
   unintended word; review the keyword list before real use.
+- Spoken output depends on an installed on-device voice; without one the result screen shows
+  the VoiceMissing card and stays fully usable (no speech, no risk change).
 
 ## Needs human review
 - data/danger_signs.json: verify every rule against MoHFW guidelines (file itself says DRAFT).
@@ -125,14 +147,22 @@ Current stage: 1 (core, no AI) — PART A + B + C + D done, device check pending
   never from free text. Do not add phrases without human approval.
 - `combination_rules` entry (headache_mild + swelling -> RED) is marked "PROPOSED, NEEDS VERIFICATION".
 - Keyword coverage is sparse (e.g. English "temperature" does not match `fever`); grow with a native speaker.
-- Deliberately deferred (Later stages): mic opens typed input (no STT), `listen_again` is disabled (TTS),
+- Deliberately deferred (Later stages): mic opens typed input (no STT),
   RED `referral` button hidden (screen 14 not built), CaseCard not tappable (screen 13 not built).
+- Stage 2 hi/mr strings need native review: `voice_missing` इस भाषा की आवाज़ इंस्टॉल नहीं है /
+  या भाषेचा आवाज स्थापित नाही, `install_voice` आवाज़ इंस्टॉल करें / आवाज स्थापित करा,
+  `auto_speak` परिणाम अपने आप बोलें / निकाल आपोआप बोला, `test_voice` आवाज़ जांचें / आवाज तपासा,
+  `test_voice_sample` आवाज़ की जांच। आज ही रेफर करें। / आवाज तपासणी. आजच रेफर करा. (hi / mr).
+- Spoken sentence order ("<risk word>. <action>. <signs>") is fixed by the Stage 2 instruction;
+  confirm it reads naturally when spoken, mainly for GREEN ("Routine care. Refer if worried").
 
 ## Key facts for the next AI
 - Package: com.example.ashavaani, minSdk 26.
 - Test device: POCO M4 Pro, Android 13, assume ~6 GB RAM.
 - Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper).
 - Stage tags: branch `stage-1-core` (no tag yet).
+- TTS: `AppContainer.ttsSpeaker` (one engine), `speech/TtsSpeaker.kt`; spoken text built by
+  `domain/SpokenText` + `ui/spokenTextFor` (localized context). `auto_speak` is in SharedPreferences.
 - No JSON library added; `MiniJson` is intentional (keeps domain pure JVM-testable, no new deps).
 - Unit tests locate repo files by walking up from Gradle's working dir (`app/`), see `TestFixtures.kt`.
 - Room DB file `ashavaani.db`, version 1, `exportSchema = false`. Settings prefs `ashavaani_settings`.

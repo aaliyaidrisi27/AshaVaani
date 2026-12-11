@@ -19,4 +19,12 @@ class MainActivity : ComponentActivity() {
             AshaVaaniRoot(container)
         }
     }
+
+    override fun onDestroy() {
+        // Process is going away: release the system TTS engine.
+        if (isFinishing) {
+            (application as ASHAVaaniApp).container.shutdown()
+        }
+        super.onDestroy()
+    }
 }

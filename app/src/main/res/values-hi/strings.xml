@@ -25,6 +25,11 @@
     <string name="refer_today_action">अभी PHC जाएं</string>
     <string name="visit_phc_soon_action">जल्द PHC में दिखाएं</string>
     <string name="refer_if_worried">चिंता हो तो रेफर करें</string>
+    <string name="voice_missing">इस भाषा की आवाज़ इंस्टॉल नहीं है</string>
+    <string name="install_voice">आवाज़ इंस्टॉल करें</string>
+    <string name="auto_speak">परिणाम अपने आप बोलें</string>
+    <string name="test_voice">आवाज़ जांचें</string>
+    <string name="test_voice_sample">आवाज़ की जांच। आज ही रेफर करें।</string>
     <string name="listen_again">सुनें</string>
     <string name="save_finish">सहेजें</string>
     <string name="retry_msg">ठीक से सुनाई नहीं दिया, कृपया फिर से बोलें</string>

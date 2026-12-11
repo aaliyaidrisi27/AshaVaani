@@ -10,6 +10,7 @@ import com.example.ashavaani.domain.KeywordExtractor
 import com.example.ashavaani.domain.RuleEngine
 import com.example.ashavaani.domain.Symptom
 import com.example.ashavaani.domain.SymptomExtractor
+import com.example.ashavaani.speech.TtsSpeaker
 
 /** Manual dependency graph (no DI framework needed at this size). */
 class AppContainer(context: Context) {
@@ -23,4 +24,11 @@ class AppContainer(context: Context) {
     val signs: List<Symptom> = rules.signs
     val caseRepository = CaseRepository(AppDatabase.get(appContext).caseDao())
     val settingsRepository = SettingsRepository(appContext)
+
+    /** One system TTS engine for the whole app. */
+    val ttsSpeaker = TtsSpeaker(appContext)
+
+    fun shutdown() {
+        ttsSpeaker.shutdown()
+    }
 }

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,20 +48,32 @@ import com.example.ashavaani.ui.theme.Dimens
 import kotlinx.coroutines.launch
 
 /**
- * Screens 4/5/6: risk banner + matched signs + action from the rules JSON.
- * The `referral` button is deferred to its own screen (Stage 1 builds 1,3-11 only).
+ * Screens 9-11: risk banner + matched signs + action from the rules JSON, read aloud by the
+ * system TTS engine. The `referral` button is deferred to its own screen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RiskScreen(
     result: TriageResult.Risk,
-    onListenAgain: () -> Unit,
+    voiceMissing: Boolean,
+    isSpeaking: Boolean,
+    autoSpeak: Boolean,
+    onListen: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onInstallVoice: () -> Unit,
     onSave: suspend () -> Unit,
     onSaved: () -> Unit,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
+    // Speak once on open when the setting is on; stop when leaving the screen.
+    LaunchedEffect(result, autoSpeak) {
+        if (autoSpeak) onListen()
+    }
+    DisposableEffect(Unit) {
+        onDispose { onStopSpeaking() }
+    }
     val headingRes = when (result.level) {
         RiskLevel.RED -> R.string.danger_signs_found
         RiskLevel.YELLOW -> R.string.warning_signs_found
@@ -122,13 +136,29 @@ fun RiskScreen(
                     color = BrandOnBackground
                 )
             }
+
+            if (voiceMissing) {
+                Spacer(Modifier.height(Dimens.BlockGap))
+                InfoCard {
+                    Text(
+                        text = stringResource(R.string.voice_missing),
+                        style = AppText.body,
+                        color = BrandOnBackground
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SecondaryButton(
+                        labelRes = R.string.install_voice,
+                        onClick = onInstallVoice,
+                        minor = true
+                    )
+                }
+            }
         }
 
         SecondaryButton(
             labelRes = R.string.listen_again,
-            onClick = onListenAgain,
+            onClick = if (isSpeaking) onStopSpeaking else onListen,
             iconPainter = painterResource(R.drawable.ic_volume_up),
-            enabled = false,
             modifier = Modifier.padding(horizontal = Dimens.ScreenPadding)
         )
         Spacer(Modifier.height(12.dp))

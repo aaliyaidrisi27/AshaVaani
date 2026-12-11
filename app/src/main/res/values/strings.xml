@@ -25,6 +25,12 @@
     <string name="refer_today_action">Go to PHC now</string>
     <string name="visit_phc_soon_action">Visit PHC soon</string>
     <string name="refer_if_worried">Refer if worried</string>
+    <!-- Stage 2: system TTS (spoken result). -->
+    <string name="voice_missing">Voice for this language is not installed</string>
+    <string name="install_voice">Install voice</string>
+    <string name="auto_speak">Speak result automatically</string>
+    <string name="test_voice">Test voice</string>
+    <string name="test_voice_sample">Voice test. Refer today.</string>
     <string name="listen_again">Listen again</string>
     <string name="save_finish">Save and finish</string>
     <string name="retry_msg">Didn\'t catch that, please speak again</string>

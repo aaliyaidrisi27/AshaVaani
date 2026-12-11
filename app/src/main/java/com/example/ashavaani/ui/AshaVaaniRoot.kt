@@ -43,6 +43,7 @@ fun AshaVaaniRoot(container: AppContainer) {
                 triageViewModel = triageViewModel,
                 logViewModel = logViewModel,
                 settingsViewModel = settingsViewModel,
+                ttsSpeaker = container.ttsSpeaker,
                 signs = container.signs
             )
         }

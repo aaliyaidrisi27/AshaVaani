@@ -20,6 +20,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import com.example.ashavaani.data.SettingsRepository
 import com.example.ashavaani.domain.AppLanguage
 import com.example.ashavaani.ui.components.InfoCard
 import com.example.ashavaani.ui.components.ScreenScaffold
+import com.example.ashavaani.ui.components.SecondaryButton
 import com.example.ashavaani.ui.labelRes
 import com.example.ashavaani.ui.theme.AppText
 import com.example.ashavaani.ui.theme.BrandOnBackground
@@ -51,6 +55,8 @@ fun SettingsScreen(
     onLanguageChange: (AppLanguage) -> Unit,
     onVoiceSpeedChange: (Float) -> Unit,
     onAmbulanceNumberChange: (String) -> Unit,
+    onAutoSpeakChange: (Boolean) -> Unit,
+    onTestVoice: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -133,6 +139,34 @@ fun SettingsScreen(
                     activeTrackColor = BrandPrimary,
                     inactiveTrackColor = BrandPrimaryContainer
                 )
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.auto_speak),
+                    style = AppText.body,
+                    color = BrandOnBackground
+                )
+                Switch(
+                    checked = settings.autoSpeak,
+                    onCheckedChange = onAutoSpeakChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = BrandPrimary,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = BrandPrimaryContainer
+                    )
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            SecondaryButton(
+                labelRes = R.string.test_voice,
+                onClick = onTestVoice,
+                iconPainter = painterResource(R.drawable.ic_volume_up),
+                minor = true
             )
         }
 
