@@ -24,6 +24,7 @@
     <string name="voice_input_settings">Voice input settings</string>
     <string name="listening_hint">Speak now</string>
     <string name="voice_error">Voice input failed. Type instead.</string>
+    <string name="transcribing">Transcribing what you said...</string>
     <string name="try_again">Try again</string>
     <string name="confirm_title">Is this correct?</string>
     <string name="you_said">You said</string>

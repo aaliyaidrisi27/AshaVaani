@@ -24,6 +24,7 @@
     <string name="voice_input_settings">आवाज इनपुट सेटिंग्ज</string>
     <string name="listening_hint">आता बोला</string>
     <string name="voice_error">आवाज इनपुट झाला नाही. लिहून सांगा.</string>
+    <string name="transcribing">आवाजाचे मजकुरात रूपांतर होत आहे...</string>
     <string name="try_again">पुन्हा प्रयत्न करा</string>
     <string name="confirm_title">हे बरोबर आहे का?</string>
     <string name="you_said">तुम्ही सांगितले</string>

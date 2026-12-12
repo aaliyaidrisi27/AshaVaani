@@ -66,6 +66,16 @@ class WhisperModelStore(
 
     fun fileFor(kind: WhisperModelKind): File = File(directory, specs.getValue(kind).fileName)
 
+    /**
+     * Cheap (one stat, no hashing) check used to pick a model on the UI thread. A true result only
+     * means the file is present with the expected size; [state] still has to return
+     * [WhisperModelState.Ready] before the model is loaded.
+     */
+    fun hasExpectedSize(kind: WhisperModelKind): Boolean {
+        val file = fileFor(kind)
+        return file.isFile && file.length() == specs.getValue(kind).sizeBytes
+    }
+
     /** Missing -> Invalid(size/checksum/unreadable) -> Ready, in that order. */
     fun state(kind: WhisperModelKind): WhisperModelState {
         val spec = specs.getValue(kind)

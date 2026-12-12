@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class ListeningPhase { LISTENING, FINAL, NO_SPEECH, UNAVAILABLE, ERROR }
+enum class ListeningPhase { LISTENING, TRANSCRIBING, FINAL, NO_SPEECH, UNAVAILABLE, ERROR }
 
 data class ListeningUiState(
     val language: AppLanguage = AppLanguage.MR,
@@ -60,6 +60,9 @@ class ListeningViewModel(
                     }
                     is SttEvent.Final -> _state.update {
                         it.copy(transcript = event.text, phase = ListeningPhase.FINAL)
+                    }
+                    SttEvent.Processing -> _state.update {
+                        it.copy(phase = ListeningPhase.TRANSCRIBING)
                     }
                     SttEvent.NoSpeech -> _state.update { it.copy(phase = ListeningPhase.NO_SPEECH) }
                     SttEvent.LanguageUnavailable -> _state.update {

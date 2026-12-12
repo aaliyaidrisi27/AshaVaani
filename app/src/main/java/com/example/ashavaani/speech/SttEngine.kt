@@ -14,6 +14,9 @@ sealed interface SttEvent {
     /** Final text; the fix for Stage 3 is to send it to Confirm. */
     data class Final(val text: String) : SttEvent
 
+    /** The engine is working on audio it already has (batch engines such as Whisper). */
+    data object Processing : SttEvent
+
     /** Nothing recognisable was heard (silence or no match). */
     data object NoSpeech : SttEvent
 
@@ -56,6 +59,10 @@ enum class SttEngineKind { AUTO, WHISPER, SPEECH_RECOGNIZER }
 
 /** What the device currently supports, used by the pure selector. */
 data class SttCapabilities(
+    /**
+     * A supported ggml model file is present with the expected size. The SHA-256 check still runs
+     * before the model is loaded, so a corrupt file ends as a recognition error, not a result.
+     */
     val whisperModelReady: Boolean,
     val speechRecognizerAvailable: Boolean
 )

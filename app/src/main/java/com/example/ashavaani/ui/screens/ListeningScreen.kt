@@ -89,6 +89,15 @@ fun ListeningScreen(
                 onClick = onTypeInstead,
                 minor = true
             )
+        } else if (state.phase == ListeningPhase.TRANSCRIBING) {
+            // Batch engines (Whisper): the audio is recorded, the text is not ready yet.
+            InfoCard {
+                Text(
+                    text = stringResource(R.string.transcribing),
+                    style = AppText.body,
+                    color = BrandOnBackground
+                )
+            }
         } else if (state.phase == ListeningPhase.FINAL) {
             TranscriptBox(state.transcript)
         } else {
