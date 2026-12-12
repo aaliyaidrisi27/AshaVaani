@@ -2,17 +2,28 @@ package com.example.ashavaani.speech.whisper
 
 import com.example.ashavaani.domain.AppLanguage
 import com.example.ashavaani.speech.SttEvent
+import com.example.ashavaani.speech.SttSelection
 
 /**
- * Total RAM below which the app uses ggml-base instead of ggml-small.
+ * Total RAM boundary between the two supported models: at or above it ggml-small is the default,
+ * below it ggml-base. This is the ONE threshold used for model choice; ramp it here only.
  *
- * 4 GiB is the single threshold: a 6 GB Poco-class phone reports about 5.5-5.8 GiB of total RAM
- * and keeps the default (small), while 2-3 GB devices fall back to base. Change only here.
+ * A 6 GB Poco-class phone reports about 5.5-5.8 GiB of total RAM and keeps small; 2-3 GB devices
+ * fall back to base.
  */
 const val WHISPER_LOW_RAM_THRESHOLD_BYTES: Long = 4L * 1024L * 1024L * 1024L
 
-/** True when the device has less RAM than [WHISPER_LOW_RAM_THRESHOLD_BYTES]. */
+/**
+ * Lower bound for running whisper at all, derived from the threshold above: two thirds of the
+ * small/base boundary (base q5_1 plus the Android runtime does not fit comfortably below it).
+ */
+val WHISPER_MIN_RAM_BYTES: Long get() = WHISPER_LOW_RAM_THRESHOLD_BYTES / 3 * 2
+
+/** True when the device is below [WHISPER_LOW_RAM_THRESHOLD_BYTES] (unknown 0 is not low). */
 fun isLowRamDevice(totalMemBytes: Long): Boolean = totalMemBytes in 1 until WHISPER_LOW_RAM_THRESHOLD_BYTES
+
+/** False when RAM is unknown or too small: whisper must then fall back to the next engine. */
+fun ramIsEnoughForWhisper(totalMemBytes: Long): Boolean = totalMemBytes >= WHISPER_MIN_RAM_BYTES
 
 /** Default model: small, base on low-RAM devices (PLAN.md Stage 3b). Never tiny. */
 fun defaultWhisperModel(lowRam: Boolean): WhisperModelKind =
@@ -31,22 +42,39 @@ fun pickWhisperModel(
     return WhisperModelKind.entries.firstOrNull { it != preferred && isUsable(it) }
 }
 
+/**
+ * Full gate used by the controller before Whisper is offered at all: model file present,
+ * arm64 native library loaded, and enough RAM. The SHA-256 is still checked before every load.
+ */
+fun whisperIsSelectable(
+    modelFileComplete: Boolean,
+    jniLoaded: Boolean,
+    arm64: Boolean,
+    totalMemBytes: Long
+): Boolean = modelFileComplete && jniLoaded && arm64 && ramIsEnoughForWhisper(totalMemBytes)
+
+/** What the Listening screen tells the user when the model cannot be used. */
+enum class WhisperProblem { MISSING, INVALID }
+
+/** Model state -> user-facing problem. [WhisperModelState.Ready] has none. */
+fun whisperProblem(modelState: WhisperModelState): WhisperProblem? = when (modelState) {
+    WhisperModelState.Missing -> WhisperProblem.MISSING
+    is WhisperModelState.Invalid -> WhisperProblem.INVALID
+    is WhisperModelState.Ready -> null
+}
+
+/**
+ * Next engine after a Whisper attempt failed (native load error, out of memory, corrupt model).
+ * Whisper is not retried in the same process; the stock recognizer is the allowed fallback.
+ */
+fun fallbackSelectionAfterWhisperFailure(speechRecognizerAvailable: Boolean): SttSelection =
+    if (speechRecognizerAvailable) SttSelection.SpeechRecognizer else SttSelection.Unavailable
+
 /** whisper.cpp language codes; forced like the debug screen, never auto-detected. */
 fun AppLanguage.whisperLanguageCode(): String = when (this) {
     AppLanguage.MR -> "mr"
     AppLanguage.HI -> "hi"
     AppLanguage.EN -> "en"
-}
-
-/**
- * Initial prompt that keeps the decoder in Devanagari script. Encoder/decoder prompt text, not a
- * medical rule: it carries no sign ids, risk levels or advice. English gets no prompt.
- * NEEDS HUMAN REVIEW (see STATUS.md): wording and prompt-echo behaviour on a device.
- */
-fun devanagariPrompt(language: AppLanguage): String = when (language) {
-    AppLanguage.MR -> "रुग्ण मराठीत बोलत आहे."
-    AppLanguage.HI -> "मरीज़ हिंदी में बोल रहा है।"
-    AppLanguage.EN -> ""
 }
 
 /** Maps raw whisper output to an engine event. Blank output is "nothing heard", never a result. */

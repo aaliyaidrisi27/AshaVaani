@@ -1,6 +1,7 @@
 package com.example.ashavaani.speech
 
 import com.example.ashavaani.domain.AppLanguage
+import com.example.ashavaani.speech.whisper.fallbackSelectionAfterWhisperFailure
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -79,23 +80,34 @@ sealed interface SttSelection {
  * whisper.cpp when its model is valid, else the on-device SpeechRecognizer, else unavailable.
  * Release builds always pass [SttEngineKind.AUTO]; the debug override only forces a branch here
  * and can never enable network recognition or skip model validation.
+ *
+ * [whisperFailed] means a Whisper attempt already failed in this process (native error, corrupt
+ * model, out of memory): AUTO then moves to the next option instead of retrying Whisper.
  */
-fun selectSttEngine(kind: SttEngineKind, capabilities: SttCapabilities): SttSelection = when (kind) {
-    SttEngineKind.WHISPER ->
-        if (capabilities.whisperModelReady) SttSelection.Whisper else SttSelection.Unavailable
-
-    SttEngineKind.SPEECH_RECOGNIZER ->
+fun selectSttEngine(
+    kind: SttEngineKind,
+    capabilities: SttCapabilities,
+    whisperFailed: Boolean = false
+): SttSelection = when {
+    kind == SttEngineKind.SPEECH_RECOGNIZER ->
         if (capabilities.speechRecognizerAvailable) {
             SttSelection.SpeechRecognizer
         } else {
             SttSelection.Unavailable
         }
 
-    SttEngineKind.AUTO -> when {
-        capabilities.whisperModelReady -> SttSelection.Whisper
-        capabilities.speechRecognizerAvailable -> SttSelection.SpeechRecognizer
-        else -> SttSelection.Unavailable
-    }
+    whisperFailed && kind == SttEngineKind.AUTO ->
+        fallbackSelectionAfterWhisperFailure(capabilities.speechRecognizerAvailable)
+
+    // A forced debug run shows the failure instead of silently switching engines.
+    whisperFailed -> SttSelection.Unavailable
+
+    kind == SttEngineKind.WHISPER ->
+        if (capabilities.whisperModelReady) SttSelection.Whisper else SttSelection.Unavailable
+
+    capabilities.whisperModelReady -> SttSelection.Whisper
+    capabilities.speechRecognizerAvailable -> SttSelection.SpeechRecognizer
+    else -> SttSelection.Unavailable
 }
 
 /** BCP-47 tag for the on-device recognizer (Indian English, not en-US). */

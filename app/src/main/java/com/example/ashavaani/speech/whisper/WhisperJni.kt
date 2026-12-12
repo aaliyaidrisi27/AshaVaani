@@ -23,18 +23,6 @@ object WhisperJni {
      */
     external fun transcribe(handle: Long, pcm: FloatArray, language: String, threads: Int): String
 
-    /**
-     * Same as [transcribe] plus an initial prompt (Stage 3b: Devanagari script nudge).
-     * An empty [prompt] behaves exactly like [transcribe].
-     */
-    external fun transcribeWithPrompt(
-        handle: Long,
-        pcm: FloatArray,
-        language: String,
-        threads: Int,
-        prompt: String
-    ): String
-
     /** Frees the model. Safe with 0. */
     external fun freeModel(handle: Long)
 }

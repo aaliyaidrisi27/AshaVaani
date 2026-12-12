@@ -60,6 +60,63 @@ class SttSelectionTest {
     }
 
     @Test
+    fun `auto order is whisper then recognizer then unavailable`() {
+        assertEquals(
+            SttSelection.Whisper,
+            selectSttEngine(SttEngineKind.AUTO, whisperReady)
+        )
+        assertEquals(
+            SttSelection.SpeechRecognizer,
+            selectSttEngine(SttEngineKind.AUTO, recognizerOnly)
+        )
+        assertEquals(
+            SttSelection.Unavailable,
+            selectSttEngine(SttEngineKind.AUTO, nothing)
+        )
+    }
+
+    @Test
+    fun `a whisper failure falls back to the recognizer`() {
+        assertEquals(
+            SttSelection.SpeechRecognizer,
+            selectSttEngine(SttEngineKind.AUTO, whisperReady, whisperFailed = true)
+        )
+    }
+
+    @Test
+    fun `a whisper failure without a recognizer is unavailable`() {
+        val whisperOnly = SttCapabilities(
+            whisperModelReady = true,
+            speechRecognizerAvailable = false
+        )
+        assertEquals(
+            SttSelection.Unavailable,
+            selectSttEngine(SttEngineKind.AUTO, whisperOnly, whisperFailed = true)
+        )
+    }
+
+    @Test
+    fun `forced whisper is explicitly unavailable after a failure`() {
+        // No silent switch in a forced debug run: the error stays visible.
+        assertEquals(
+            SttSelection.Unavailable,
+            selectSttEngine(SttEngineKind.WHISPER, whisperReady, whisperFailed = true)
+        )
+    }
+
+    @Test
+    fun `forced recognizer is unaffected by a whisper failure`() {
+        assertEquals(
+            SttSelection.SpeechRecognizer,
+            selectSttEngine(
+                SttEngineKind.SPEECH_RECOGNIZER,
+                whisperReady,
+                whisperFailed = true
+            )
+        )
+    }
+
+    @Test
     fun `language tags are Indian locales`() {
         assertEquals("mr-IN", AppLanguage.MR.sttLanguageTag())
         assertEquals("hi-IN", AppLanguage.HI.sttLanguageTag())

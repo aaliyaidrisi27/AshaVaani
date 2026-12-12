@@ -211,48 +211,71 @@ Current stage: 3b-3 — code, build and unit tests done; on-device run pending
   - Not verified on a device yet: real recording, the silence threshold, and validation of a
     real downloaded ggml file. Nothing in this stage is device-verified.
 
-- Stage 3b-3 (Whisper is the default STT engine when a model is usable):
-  - `speech/whisper/WhisperModelPolicy.kt` (pure JVM): one constant
-    `WHISPER_LOW_RAM_THRESHOLD_BYTES = 4 GiB` (totalMem below it -> base, at/above -> small);
-    `isLowRamDevice(totalMemBytes)` (0 = unknown counts as not low), `defaultWhisperModel(lowRam)`,
-    `pickWhisperModel(lowRam, isUsable)` (default model first, else the other supported model,
-    null when neither is usable), `whisperLanguageCode()` (mr/hi/en, forced, no auto-detect),
-    `devanagariPrompt(language)` (mr/hi Devanagari initial prompt, en empty) and
-    `transcriptionEvent(text)` (blank -> NoSpeech, else trimmed Final).
-  - `speech/DeviceMemory.kt`: `ActivityManager.MemoryInfo.totalMem` -> `deviceIsLowRam(context)`.
-  - `speech/whisper/WhisperSttEngine.kt`: `SttEngine` implementation. Record (AudioRecorder, 16 kHz
-    mono, 30 s cap) -> `SttEvent.Processing` -> strict `WhisperModelStore.state(kind) == Ready` ->
-    `WhisperJni.transcribeWithPrompt` -> model freed in `finally` (also on cancellation). Missing
-    library/model -> EngineUnavailable, no permission -> PermissionDenied, silence -> NoSpeech,
-    load/transcription failure -> Error. Recording on IO, validation + inference on Default.
-  - `WhisperModelStore.hasExpectedSize(kind)`: stat-only check for engine selection, so no SHA-256
-    runs on the UI thread; the checksum is still required before every model load.
-  - `WhisperJni.transcribeWithPrompt(...)` + `whisper_jni.cpp`: shared implementation, sets
-    `params.initial_prompt` (the v1.9.6 field name; `params.prompt` does not exist) when non-empty.
-    The old 4-arg `transcribe` is unchanged and still used by the debug screen.
-  - `SttController`: the `WhisperStt` stub is gone; `engineFor(Whisper)` returns the real engine and
-    `release()` shuts both engines down. AUTO = Whisper when a model file is present, else
-    SpeechRecognizer, else unavailable.
-  - Listening: new `TRANSCRIBING` phase + `SttEvent.Processing`, card shown while Whisper works;
-    no new buttons. Confirm screen unchanged. New string `transcribing` (en/hi/mr).
-  - New tests `WhisperModelPolicyTest` (11): threshold boundary, low-RAM flag, default/fallback
-    model, language codes, Devanagari prompt script, blank/final event mapping.
-  - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` (105 tests, 0 failures) pass.
-    Merged debug manifest still has `RECORD_AUDIO` only (plus the generated receiver permission).
-  - Not verified on a device: no ggml model on this machine. RAM threshold, prompt effect
-    (including prompt-echo), recording -> transcription latency and mr/hi accuracy are unverified.
+- Stage 3b-3 (Whisper is the default STT engine):
+  - `speech/WhisperStt.kt` (new, `SttEngine`): one attempt = record 16 kHz mono in memory
+    (`AudioRecorder`, 30 s cap) -> `SttEvent.Processing` ("Working on it...") -> Final /
+    NoSpeech / Error. The model starts loading while the user is still speaking (`async` on
+    Dispatchers.Default), is re-validated with `WhisperModelStore` (size + SHA-256) right before
+    use, and is owned by a per-attempt slot that frees it in the flow's `finally`: after use, on
+    Back and on cancel. A cancellation during the native load frees the handle too. Recording on
+    IO, validation/load/inference on Default. Language = app language via `whisperLanguageCode()`
+    (mr/hi/en forced, no auto-detect, **no prompt**).
+  - `speech/whisper/WhisperModelPolicy.kt`: ONE RAM constant
+    `WHISPER_LOW_RAM_THRESHOLD_BYTES = 4 GiB` (small at/above, base below);
+    `WHISPER_MIN_RAM_BYTES` (derived, 2/3 of it) is the floor to attempt Whisper at all.
+    Also `whisperIsSelectable()` (model file + JNI loaded + arm64 + enough RAM),
+    `whisperProblem(state)` (Missing/Invalid for the Listening message),
+    `pickWhisperModel()` (default model, else the other one), `transcriptionEvent()` (blank ->
+    NoSpeech) and `fallbackSelectionAfterWhisperFailure()`.
+  - `speech/DeviceMemory.kt`: `ActivityManager.MemoryInfo.totalMem` + `isArm64Device()`.
+  - `speech/SttController.kt`: order = Whisper (model, arm64, JNI loaded, RAM) -> stock
+    SpeechRecognizer -> unavailable; release builds always AUTO. A native load error, corrupt
+    model or out-of-memory failure calls `onFatalFailure`, sets `whisperFailed`, and AUTO uses
+    SpeechRecognizer for the rest of the process; a forced debug Whisper shows Unavailable
+    instead of silently switching. Every native call is wrapped, so a failure is an Error event,
+    never a crash. `whisperModelProblem()` exposes the model state (hashes; called on IO).
+  - `speech/TranscriptGate.kt`: `MIN_TRANSCRIPT_CHARS = 3` after `TextNormalizer`; empty,
+    punctuation-only and 1-2 character results ("ok", "हो") go to the "Didn't catch that" retry
+    in `ListeningViewModel`, everything else to the editable Confirm screen. Risk logic and
+    `data/` untouched.
+  - Listening screen: "Listening... tap to stop" + Stop button, and a spinner card
+    "Working on it..." during transcription (new `TRANSCRIBING` phase via `SttEvent.Processing`).
+    The voice-unavailable card shows `whisper_model_missing` / `whisper_model_invalid` when the
+    model is the cause; typed input stays available in every failure state. Debug engine name
+    unchanged (debug only). Confirm and Permissions screens unchanged.
+  - New strings en/hi/mr: `listening_tap_to_stop`, `working_on_it`, `whisper_model_missing`,
+    `whisper_model_invalid` (the interim `transcribing` key is gone).
+  - Tests: `WhisperModelPolicyTest` (14: threshold + derived RAM floor, low-RAM default and
+    fallback model, arm64/JNI/model/RAM gate, model-state mapping, failure fallback, language
+    codes, blank/final mapping), `SttSelectionTest` (11: order, forced engines, failure fallback),
+    `TranscriptGateTest` (4). 117 tests, 0 failures.
+  - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` pass. Merged debug manifest
+    still has `RECORD_AUDIO` only (plus the generated receiver permission); no `INTERNET`.
+  - Built and unit-tested only, NOT device-verified: no ggml model on this machine, so recording,
+    preload timing, real transcription, the RAM threshold, prompt-free Devanagari output and the
+    fallback path on the POCO are all untested.
 
 ## In progress
 - (none)
 
 ## Next
-- Stage 3b-3 device check (next step): push `ggml-small-q5_1.bin` (and base) to
-  `/sdcard/Android/data/com.example.ashavaani/files/models/`, then mic -> Listening -> Stop on the
-  POCO. Confirm the debug engine name says Whisper, the transcript lands on Confirm, small is
-  chosen on the 6 GB phone, and mr/hi output is Devanagari. Record latency and RAM. Rename/remove
-  the small model to confirm the base fallback, then remove both to confirm SpeechRecognizer.
-  Check that a corrupt file (right size, wrong bytes) ends as the voice-error screen, not a risk.
-- Stage 3b-2 device check (next step): push `ggml-base-q5_1.bin` and `ggml-small-q5_1.bin` to
+- Stage 3b-3 device check (exact next step):
+  1. `adb push ggml-small-q5_1.bin` and `ggml-base-q5_1.bin` to
+     `/sdcard/Android/data/com.example.ashavaani/files/models/`, install the debug APK.
+  2. Mic (grant RECORD_AUDIO) -> Listening shows "Listening... tap to stop" -> speak a Marathi
+     sentence -> Stop -> the spinner "Working on it..." appears -> Confirm shows the text.
+     Check the debug engine line reads `Whisper`.
+  3. Confirm small is used on the 6 GB POCO (log `whisper_init`/RAM or the debug screen), then
+     rename the small file and repeat: base must be used. Remove both: the
+     "Voice model is not installed" card plus typed input. Truncate one: "Voice model is damaged".
+  4. Say only "ok"/"हो": the "Didn't catch that, please speak again" card must appear, never Confirm,
+     never a risk colour.
+  5. Record latency/RAM and the output script for mr/hi (Roman letters are expected: no Devanagari
+     prompt yet). Press Back mid-recording and mid-transcription: no crash, mic released, model
+     freed (check RAM in the debug screen afterwards).
+  6. Debug override Whisper + a broken model: expect the explicit Unavailable state, not a crash,
+     and AUTO then using SpeechRecognizer.
+- Stage 3b-2 device check: push `ggml-base-q5_1.bin` and `ggml-small-q5_1.bin` to
   `/sdcard/Android/data/com.example.ashavaani/files/models/`, open Settings -> long-press version
   -> Whisper JNI smoke test. Confirm both models show `Ready`, then corrupt/truncate a copy to
   see `Invalid`, remove it to see `Missing`. Then record mr/hi/en phrases (Record -> Stop) and
@@ -295,14 +318,23 @@ Current stage: 3b-3 — code, build and unit tests done; on-device run pending
   (`clearCache()` exists for that case). Expected sizes/checksums were verified against the
   Hugging Face LFS metadata and `Content-Length`, not against local model bytes (none on this
   machine).
-- Stage 3b-3 selection: the model is chosen from `totalMem` once, when the engine is built. Engine
-  selection uses the model file's size only (a 60-190 MB SHA-256 must not run on the UI thread), so
-  a corrupt file with the right size is selected and then fails as a recognition error; there is no
-  silent switch to SpeechRecognizer mid-attempt. The first Whisper utterance after launch pays the
-  checksum cost before loading.
-- Stage 3b-3 prompt: the Devanagari initial prompt only nudges the script; whisper can echo or
-  hallucinate prompt text, and it does not improve mr/hi accuracy. Whisper is batch, so there is no
-  live partial transcript while speaking, and audio is capped at 30 s or by tapping Stop.
+- Stage 3b-3 selection: the model is chosen from `totalMem` once, when the controller builds the
+  engine. Engine selection uses the model file's size only (a 60-190 MB SHA-256 must not run on
+  the UI thread), so a corrupt file with the right size is selected and then ends as an Error; the
+  checksum is verified before every load. The next attempt uses SpeechRecognizer, not Whisper.
+- Stage 3b-3 output script: no Devanagari prompt, so mr/hi can come out in Roman letters or in a
+  mix; there is no post-processing to transliterate. Accuracy for mr/hi is unmeasured.
+- Stage 3b-3 transcription flow: Whisper is batch, so there is no live transcript while speaking
+  (the partial line stays empty), audio is capped at 30 s or by Stop, and the model preload shares
+  CPU with the recording on low-end phones. "Working on it..." can last a few seconds; cancel is
+  Back only (no Cancel button in that state).
+- Stage 3b-3 cancellation: cancelling during the native `whisper_full` call cannot interrupt the
+  C++ work; the model is freed as soon as it returns, so Back during transcription may keep the
+  mic/model busy for the remaining inference time.
+- Stage 3b-3 fallback: a Whisper failure only falls back from the next attempt (the current one
+  ends as the error card); the app does not automatically re-record with SpeechRecognizer.
+- Short-result gate: `MIN_TRANSCRIPT_CHARS = 3` after normalization is a heuristic; a genuine
+  one-word answer shorter than 3 characters cannot reach Confirm (it goes to the retry card).
 - Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
 - Roman spellings only cover the variants listed in `data/roman_keywords.json`; other
   spellings fall back to RETRY. The file needs native-speaker growth.
@@ -359,11 +391,12 @@ Current stage: 3b-3 — code, build and unit tests done; on-device run pending
   `try_hindi`, `voice_input_settings`, `listening_hint`, `voice_error`, `try_again`.
 - Stage 3 only removes/keeps the mic path: mr/hi on-device recognition quality is not yet tested on
   the POCO; the debug screen shows which engine was selected.
-- Stage 3b-3 Devanagari prompt wording needs native review (encoder prompt, not a medical rule):
-  mr "रुग्ण मराठीत बोलत आहे." / hi "मरीज़ हिंदी में बोल रहा है।". Confirm that output stays
-  Devanagari and that the prompt is not echoed into transcripts.
-- New string `transcribing` needs native review:
-  hi आवाज़ को पाठ में बदला जा रहा है... / mr आवाजाचे मजकुरात रूपांतर होत आहे...
+- Stage 3b-3 strings need native review:
+  `listening_tap_to_stop` सुन रहे हैं... रोकने के लिए छुएं / ऐकत आहोत... थांबवण्यासाठी स्पर्श करा,
+  `working_on_it` काम जारी है... / काम सुरू आहे...,
+  `whisper_model_missing` इस फ़ोन में आवाज़ मॉडल इंस्टॉल नहीं है। लिखकर बताएं। / या फोनवर आवाज
+  मॉडेल स्थापित नाही. लिहून सांगा.,
+  `whisper_model_invalid` आवाज़ मॉडल खराब है। लिखकर बताएं। / आवाज मॉडेल खराब आहे. लिहून सांगा.
 - API 26-30 fallback: confirm the stock recognizer may use network (Google app) even with
   `EXTRA_PREFER_OFFLINE`; decide whether that is acceptable for the offline/privacy promise or
   whether API < 31 should report "voice unavailable" and route to typing.
@@ -384,14 +417,14 @@ Current stage: 3b-3 — code, build and unit tests done; on-device run pending
   `speech/whisper/WhisperModelStore` validates `ggml-base-q5_1.bin` (59,707,625 B) and
   `ggml-small-q5_1.bin` (190,085,487 B) by size + SHA-256 before every load, with an in-memory
   per-(size, mtime) checksum cache. `SttController` and `data/` are untouched.
-- Stage 3b-3: `SttController.engineFor(Whisper)` = `speech/whisper/WhisperSttEngine`; model choice
-  in `speech/whisper/WhisperModelPolicy` (`WHISPER_LOW_RAM_THRESHOLD_BYTES` = 4 GiB, small default,
-  base on low RAM, fallback to the other model); RAM from
-  `speech/DeviceMemory` (`ActivityManager.MemoryInfo.totalMem`). Prompt/language:
-  `devanagariPrompt()` + `AppLanguage.whisperLanguageCode()` (mr/hi/en forced).
-  `WhisperJni.transcribeWithPrompt` maps to `params.initial_prompt` in `whisper_jni.cpp`.
-  First Whisper use after launch hashes the model (cached for the process).
-- Fallbacks: KeywordExtractor (no LLM), WhisperSttEngine when a model file is present, else
+- Stage 3b-3: `SttController.engineFor(Whisper)` = `speech/WhisperStt`; model choice in
+  `speech/whisper/WhisperModelPolicy` (`WHISPER_LOW_RAM_THRESHOLD_BYTES` = 4 GiB, the single RAM
+  constant; small default, base on low RAM, fallback to the other model). RAM/ABI in
+  `speech/DeviceMemory` (`ActivityManager.MemoryInfo.totalMem`, `isArm64Device`). Language forced
+  via `AppLanguage.whisperLanguageCode()`; no prompt. `speech/TranscriptGate` decides retry vs
+  Confirm (`MIN_TRANSCRIPT_CHARS = 3`). The model is preloaded during recording and freed when the
+  attempt ends (`ModelSlot` in WhisperStt).
+- Fallbacks: KeywordExtractor (no LLM), `speech/WhisperStt` when a model file is present, else
   AndroidSttEngine (Stage 3b-3).
 - Stage 3 STT: `AppContainer.sttController`; `speech/SttController` is the only selector;
   `speech/SttEngine` contract; `ui/listening/ListeningViewModel`; permissions in

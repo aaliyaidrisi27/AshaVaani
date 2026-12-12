@@ -8,12 +8,16 @@ import com.example.ashavaani.speech.SttController
 import com.example.ashavaani.speech.SttEngine
 import com.example.ashavaani.speech.SttEvent
 import com.example.ashavaani.speech.SttSelection
+import com.example.ashavaani.speech.isTranscriptTooShort
+import com.example.ashavaani.speech.whisper.WhisperProblem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class ListeningPhase { LISTENING, TRANSCRIBING, FINAL, NO_SPEECH, UNAVAILABLE, ERROR }
 
@@ -24,7 +28,9 @@ data class ListeningUiState(
     /** Engine name shown only in debug builds. */
     val engineName: String? = null,
     /** True when the engine exists but lacks this language (offer Hindi / typing). */
-    val languageUnavailable: Boolean = false
+    val languageUnavailable: Boolean = false,
+    /** Set when the Whisper model is missing or damaged (shown on the unavailable card). */
+    val modelProblem: WhisperProblem? = null
 )
 
 /** Owns one recognition attempt. The engine is chosen by [SttController], never by the UI. */
@@ -49,6 +55,7 @@ class ListeningViewModel(
             phase = if (selected == null) ListeningPhase.UNAVAILABLE else ListeningPhase.LISTENING,
             engineName = if (showEngineName) selection.debugName() else null
         )
+        refreshModelProblem()
         if (selected == null) return
 
         engine = selected
@@ -58,8 +65,15 @@ class ListeningViewModel(
                     is SttEvent.Partial -> _state.update {
                         it.copy(transcript = event.text, phase = ListeningPhase.LISTENING)
                     }
-                    is SttEvent.Final -> _state.update {
-                        it.copy(transcript = event.text, phase = ListeningPhase.FINAL)
+                    is SttEvent.Final -> {
+                        // Too short to confirm: send the user to "Didn't catch that" instead.
+                        if (isTranscriptTooShort(event.text)) {
+                            _state.update { it.copy(phase = ListeningPhase.NO_SPEECH) }
+                        } else {
+                            _state.update {
+                                it.copy(transcript = event.text, phase = ListeningPhase.FINAL)
+                            }
+                        }
                     }
                     SttEvent.Processing -> _state.update {
                         it.copy(phase = ListeningPhase.TRANSCRIBING)
@@ -75,6 +89,14 @@ class ListeningViewModel(
                     SttEvent.Error -> _state.update { it.copy(phase = ListeningPhase.ERROR) }
                 }
             }
+        }
+    }
+
+    /** Reads/hashes the model off the main thread and shows a missing/invalid message if needed. */
+    private fun refreshModelProblem() {
+        viewModelScope.launch {
+            val problem = withContext(Dispatchers.IO) { controller.whisperModelProblem() }
+            _state.update { it.copy(modelProblem = problem) }
         }
     }
 

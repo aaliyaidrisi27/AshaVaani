@@ -2,7 +2,7 @@ package com.example.ashavaani.speech
 
 import android.app.ActivityManager
 import android.content.Context
-import com.example.ashavaani.speech.whisper.isLowRamDevice
+import android.os.Build
 
 /** Total physical RAM reported by [ActivityManager.MemoryInfo]; 0 when unavailable. */
 fun totalRamBytes(context: Context): Long {
@@ -13,5 +13,5 @@ fun totalRamBytes(context: Context): Long {
     return info.totalMem
 }
 
-/** True when this device should use the smaller ggml-base model (see WhisperModelPolicy). */
-fun deviceIsLowRam(context: Context): Boolean = isLowRamDevice(totalRamBytes(context))
+/** The packaged native library is arm64-v8a only. */
+fun isArm64Device(): Boolean = Build.SUPPORTED_ABIS.contains("arm64-v8a")

@@ -24,7 +24,10 @@
     <string name="voice_input_settings">आवाज़ इनपुट सेटिंग्स</string>
     <string name="listening_hint">अब बोलें</string>
     <string name="voice_error">आवाज़ इनपुट नहीं हुआ। लिखकर बताएं।</string>
-    <string name="transcribing">आवाज़ को पाठ में बदला जा रहा है...</string>
+    <string name="listening_tap_to_stop">सुन रहे हैं... रोकने के लिए छुएं</string>
+    <string name="working_on_it">काम जारी है...</string>
+    <string name="whisper_model_missing">इस फ़ोन में आवाज़ मॉडल इंस्टॉल नहीं है। लिखकर बताएं।</string>
+    <string name="whisper_model_invalid">आवाज़ मॉडल खराब है। लिखकर बताएं।</string>
     <string name="try_again">फिर आज़माएं</string>
     <string name="confirm_title">क्या यह सही है?</string>
     <string name="you_said">आपने कहा</string>

@@ -1,13 +1,17 @@
 package com.example.ashavaani.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ashavaani.R
 import com.example.ashavaani.domain.AppLanguage
+import com.example.ashavaani.speech.whisper.WhisperProblem
 import com.example.ashavaani.ui.components.DisclaimerFooter
 import com.example.ashavaani.ui.components.InfoCard
 import com.example.ashavaani.ui.components.MicButton
@@ -28,6 +33,7 @@ import com.example.ashavaani.ui.listening.ListeningPhase
 import com.example.ashavaani.ui.listening.ListeningUiState
 import com.example.ashavaani.ui.theme.AppText
 import com.example.ashavaani.ui.theme.BrandOnBackground
+import com.example.ashavaani.ui.theme.BrandPrimary
 import com.example.ashavaani.ui.theme.BrandSurface
 import com.example.ashavaani.ui.theme.Dimens
 
@@ -73,7 +79,7 @@ fun ListeningScreen(
                 MicButton(onClick = onStop, listening = true)
             }
             Text(
-                text = stringResource(R.string.listening_hint),
+                text = stringResource(R.string.listening_tap_to_stop),
                 style = AppText.title,
                 color = BrandOnBackground,
                 textAlign = TextAlign.Center,
@@ -92,11 +98,21 @@ fun ListeningScreen(
         } else if (state.phase == ListeningPhase.TRANSCRIBING) {
             // Batch engines (Whisper): the audio is recorded, the text is not ready yet.
             InfoCard {
-                Text(
-                    text = stringResource(R.string.transcribing),
-                    style = AppText.body,
-                    color = BrandOnBackground
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(
+                        color = BrandPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.working_on_it),
+                        style = AppText.body,
+                        color = BrandOnBackground
+                    )
+                }
             }
         } else if (state.phase == ListeningPhase.FINAL) {
             TranscriptBox(state.transcript)
@@ -110,15 +126,17 @@ fun ListeningScreen(
                     )
                 }
             } else {
+                val messageRes = when {
+                    state.phase != ListeningPhase.UNAVAILABLE -> R.string.voice_error
+                    state.modelProblem == WhisperProblem.MISSING ->
+                        R.string.whisper_model_missing
+                    state.modelProblem == WhisperProblem.INVALID ->
+                        R.string.whisper_model_invalid
+                    else -> R.string.voice_unavailable
+                }
                 InfoCard {
                     Text(
-                        text = stringResource(
-                            if (state.phase == ListeningPhase.UNAVAILABLE) {
-                                R.string.voice_unavailable
-                            } else {
-                                R.string.voice_error
-                            }
-                        ),
+                        text = stringResource(messageRes),
                         style = AppText.body,
                         color = BrandOnBackground
                     )

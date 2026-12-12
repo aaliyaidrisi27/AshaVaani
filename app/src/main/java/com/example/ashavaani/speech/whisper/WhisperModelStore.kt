@@ -81,25 +81,27 @@ class WhisperModelStore(
         val spec = specs.getValue(kind)
         val file = File(directory, spec.fileName)
         if (!file.isFile) {
-            cache.remove(kind)
+            synchronized(cache) { cache.remove(kind) }
             return WhisperModelState.Missing
         }
 
         val sizeBytes = file.length()
         val lastModified = file.lastModified()
-        cache[kind]?.let { cached ->
-            if (cached.sizeBytes == sizeBytes && cached.lastModified == lastModified) {
-                return cached.state
+        synchronized(cache) {
+            cache[kind]?.let { cached ->
+                if (cached.sizeBytes == sizeBytes && cached.lastModified == lastModified) {
+                    return cached.state
+                }
             }
         }
 
         val state = validate(file, spec, kind, sizeBytes)
-        cache[kind] = CachedResult(sizeBytes, lastModified, state)
+        synchronized(cache) { cache[kind] = CachedResult(sizeBytes, lastModified, state) }
         return state
     }
 
     /** Drops all cached checksums (e.g. after copying a model into place). */
-    fun clearCache() = cache.clear()
+    fun clearCache() = synchronized(cache) { cache.clear() }
 
     private fun validate(
         file: File,
