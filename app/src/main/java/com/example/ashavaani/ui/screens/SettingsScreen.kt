@@ -61,7 +61,9 @@ fun SettingsScreen(
     onTestVoice: () -> Unit,
     onBack: () -> Unit,
     /** Debug builds only: long-press the version line to open the STT override screen. */
-    onDebugLongPress: (() -> Unit)? = null
+    onDebugLongPress: (() -> Unit)? = null,
+    /** Debug builds only: visible row at the bottom that opens the Whisper JNI smoke test. */
+    onOpenWhisperTest: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val versionName = remember {
@@ -231,6 +233,24 @@ fun SettingsScreen(
                         }
                     )
             )
+        }
+        if (onOpenWhisperTest != null) {
+            Spacer(Modifier.height(Dimens.BlockGap))
+            InfoCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.TouchTarget)
+                        .clickable(onClick = onOpenWhisperTest),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Whisper test (debug) >",
+                        style = AppText.listItem,
+                        color = BrandPrimary
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(Dimens.BlockGap))
     }

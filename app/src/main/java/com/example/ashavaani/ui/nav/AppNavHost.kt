@@ -178,9 +178,12 @@ fun AppNavHost(
                 DebugWhisperScreen(
                     state = whisperState,
                     onRefresh = whisperViewModel::refresh,
+                    onSelectModel = whisperViewModel::selectModel,
                     onSelectWav = whisperViewModel::selectWav,
                     onLanguage = whisperViewModel::setLanguage,
                     onThreads = whisperViewModel::setThreads,
+                    onRecord = whisperViewModel::startRecording,
+                    onStopRecording = whisperViewModel::stopRecording,
                     onRun = whisperViewModel::run,
                     onBack = { navController.popBackStack() }
                 )
@@ -337,6 +340,11 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 onDebugLongPress = if (BuildConfig.DEBUG) {
                     { navController.navigate(Routes.DEBUG_STT) }
+                } else {
+                    null
+                },
+                onOpenWhisperTest = if (BuildConfig.DEBUG) {
+                    { navController.navigate(Routes.DEBUG_WHISPER) }
                 } else {
                     null
                 }

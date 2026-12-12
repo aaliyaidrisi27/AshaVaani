@@ -1,7 +1,7 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-12, Stage 3b-1 (whisper.cpp JNI bridge + debug smoke screen)
-Current stage: 3b-1 — native build + JNI + debug screen done, on-device run pending
+Last updated: 2026-12-12, Stage 3b-2 (audio recording + model validation)
+Current stage: 3b-2 — code, build and unit tests done; on-device run pending
 
 ## Done
 - Planning docs created.
@@ -167,13 +167,60 @@ Current stage: 3b-1 — native build + JNI + debug screen done, on-device run pe
   - APK: 12,416,779 -> 15,425,045 bytes (+3,008,266 B / +2.87 MiB / +24.2%); the packaged
     `libashavaani_whisper.so` is 2,975,624 bytes uncompressed.
   - `./gradlew assembleDebug -q` passes; `./gradlew testDebugUnitTest -q` 77 tests, 0 failures.
+  - Debug entry fix: intended path was Settings -> long-press the version line -> Debug STT screen ->
+    "Whisper JNI smoke test (model + WAV) >" row. Added a visible Settings row
+    "Whisper test (debug)" (bottom, `BuildConfig.DEBUG` only, hardcoded debug label like
+    DebugSttScreen) that navigates to `debug_whisper`; route was already registered in AppNavHost.
+    `assembleDebug -q` and `testDebugUnitTest -q` (77 tests) pass.
   - On-device run of the debug screen (model + WAV + actual transcription text) not done yet:
     no model/WAV on this machine, and models are deliberately git-ignored.
+
+- Stage 3b-2 (audio recording + model validation):
+  - `speech/AudioRecorder`: `AudioRecord` (VOICE_RECOGNITION), 16 kHz mono PCM16, max duration
+    30 s (default, configurable), blocking `record()` meant for `Dispatchers.IO`, `stop()` safe
+    from any thread. Results: `Success(pcm FloatArray, durationMs)` / `NoSpeech` /
+    `PermissionRequired` / `Failure(message)`. `RECORD_AUDIO` is checked before starting;
+    `AudioRecord` is released on every path (normal stop, read error, exception); nothing is
+    written to disk (samples stay in memory).
+  - `speech/SpeechEnergy` (pure JVM): PCM16 -> float conversion, RMS, energy silence gate
+    (default 0.005 RMS = about -46 dBFS). Silence -> `NoSpeech`, never a risk result.
+  - `speech/whisper/WhisperModelStore`: one configurable model directory; specs for
+    `ggml-base-q5_1.bin` (59,707,625 B) and `ggml-small-q5_1.bin` (190,085,487 B) with the
+    supplied SHA-256 values. Sizes/checksums were cross-checked against the Hugging Face LFS
+    metadata of `ggerganov/whisper.cpp` and the HTTP `Content-Length` (no model files exist on
+    this machine, so no local byte-level check was possible). States `Missing` /
+    `Invalid(reason)` / `Ready(kind)`; `Ready` only when size and checksum match. Size is
+    checked on every call; SHA-256 is computed at most once per (size, last-modified) and
+    cached per model (in-memory, process lifetime); `clearCache()` available. Missing,
+    unreadable and corrupt files map to `Missing`/`Invalid`, never a crash.
+  - Debug Whisper screen: model selector (base/small) with validation state, file size and path;
+    Record / Stop-and-transcribe (16 kHz, max 30 s); WAV smoke test preserved; result card shows
+    source, recording duration, audio duration, model-load ms, transcribe ms, total elapsed ms
+    and real-time factor. Hashing/recording/transcription run on IO/Default dispatchers.
+  - `WhisperDebugViewModel`: model validation on open/refresh/selection, record-then-transcribe
+    in one pass (load -> transcribe -> free), `onCleared` stops an active recording.
+  - Wiring note: `onSelectModel` / `onRecord` / `onStopRecording` were added to
+    `DebugWhisperScreen` and passed in the `debug_whisper` block of `ui/nav/AppNavHost.kt`
+    (three-argument glue outside the stage's file scope; no release route changed).
+  - New tests: `WhisperModelStoreTest` (10: missing, wrong size without hashing, checksum
+    mismatch, ready, unreadable, SHA-256 vectors, cache reuse, invalidation on last-modified
+    change, size re-check on a warm cache, `clearCache`) and `SpeechEnergyTest` (7).
+  - `./gradlew assembleDebug -q` and `./gradlew testDebugUnitTest -q` (94 tests, 0 failures)
+    pass. Merged debug manifest still has only `RECORD_AUDIO` (plus the generated receiver
+    permission); no `INTERNET`.
+  - Not verified on a device yet: real recording, the silence threshold, and validation of a
+    real downloaded ggml file. Nothing in this stage is device-verified.
 
 ## In progress
 - (none)
 
 ## Next
+- Stage 3b-2 device check (next step): push `ggml-base-q5_1.bin` and `ggml-small-q5_1.bin` to
+  `/sdcard/Android/data/com.example.ashavaani/files/models/`, open Settings -> long-press version
+  -> Whisper JNI smoke test. Confirm both models show `Ready`, then corrupt/truncate a copy to
+  see `Invalid`, remove it to see `Missing`. Then record mr/hi/en phrases (Record -> Stop) and
+  record text, recording ms, load ms, transcribe ms, total ms and RAM on the POCO. Tune the
+  silence threshold if normal speech is rejected as `NoSpeech`.
 - Stage 3b-1 device check: push `ggml-base-q5_1.bin` to
   `/sdcard/Android/data/com.example.ashavaani/files/models/` and a 16 kHz WAV to
   `/sdcard/Android/data/com.example.ashavaani/files/test/`, then Settings long-press version ->
@@ -204,6 +251,15 @@ Current stage: 3b-1 — native build + JNI + debug screen done, on-device run pe
   Stage 3b-2.
 - The debug WAV reader resamples linearly to 16 kHz; adequate to prove the bridge, not a quality
   claim. The model is only checked for existence/size before load (full validation in Stage 3b-2).
+- Stage 3b-2 recorder: the silence gate is a fixed RMS threshold (0.005), not adaptive VAD, so a
+  very quiet speaker can land on `NoSpeech`; the threshold still needs a device check. Recording
+  duration is shown after stop only (no live timer), and the 30 s cap is a hard stop (no overlap
+  or partial-save handling).
+- Stage 3b-2 model checks: SHA-256 is cached per (size, last-modified) for the process lifetime; a
+  file replaced with identical size and a preserved mtime would reuse the old digest
+  (`clearCache()` exists for that case). Expected sizes/checksums were verified against the
+  Hugging Face LFS metadata and `Content-Length`, not against local model bytes (none on this
+  machine).
 - Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
 - Roman spellings only cover the variants listed in `data/roman_keywords.json`; other
   spellings fall back to RETRY. The file needs native-speaker growth.
@@ -275,6 +331,11 @@ Current stage: 3b-1 — native build + JNI + debug screen done, on-device run pe
   (route `debug_whisper`, `BuildConfig.DEBUG` only). Model: external files dir
   `models/ggml-base-q5_1.bin`; WAVs: `test/`. `SttController` is still untouched (bridge is
   debug-only in this stage; Stage 3b-2 wires it into the selector).
+- Stage 3b-2: `speech/AudioRecorder` (16 kHz mono, 30 s cap, results `Success`/`NoSpeech`/
+  `PermissionRequired`/`Failure`) and `speech/SpeechEnergy` (pure RMS gate);
+  `speech/whisper/WhisperModelStore` validates `ggml-base-q5_1.bin` (59,707,625 B) and
+  `ggml-small-q5_1.bin` (190,085,487 B) by size + SHA-256 before every load, with an in-memory
+  per-(size, mtime) checksum cache. `SttController` and `data/` are untouched.
 - Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper yet).
 - Stage 3 STT: `AppContainer.sttController`; `speech/SttController` is the only selector;
   `speech/SttEngine` contract; `ui/listening/ListeningViewModel`; permissions in
