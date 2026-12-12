@@ -16,6 +16,7 @@ local.properties
 *.gguf
 *.bin
 *.ggml
+*.wav
 *.jks
 *.keystore
 .env

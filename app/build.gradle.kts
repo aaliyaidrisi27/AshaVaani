@@ -10,6 +10,9 @@ android {
         version = release(37)
     }
 
+    // Stage 3b-1: whisper.cpp (arm64-v8a only). Pinned NDK so the native build is reproducible.
+    ndkVersion = "27.1.12297006"
+
     defaultConfig {
         applicationId = "com.example.ashavaani"
         minSdk = 26
@@ -18,6 +21,23 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
+        externalNativeBuild {
+            cmake {
+                // whisper.cpp's CMake defines Release optimisation even in debug app builds.
+                arguments.add("-DANDROID_STL=c++_static")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {

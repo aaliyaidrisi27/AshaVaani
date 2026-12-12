@@ -1,7 +1,7 @@
 # STATUS (update after every task)
 
-Last updated: 2026-12-11, Stage 3 (speech to text, SpeechRecognizer first)
-Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
+Last updated: 2026-12-12, Stage 3b-1 (whisper.cpp JNI bridge + debug smoke screen)
+Current stage: 3b-1 — native build + JNI + debug screen done, on-device run pending
 
 ## Done
 - Planning docs created.
@@ -146,11 +146,38 @@ Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
     `LocalNavigationEventDispatcherOwner` come from the view tree and are unaffected.
   - No screen changes; `./gradlew assembleDebug` and `./gradlew testDebugUnitTest` (72 tests, 0
     failures) pass. Device re-check of mic -> system permission dialog still pending.
+- Stage 3b-1 (whisper.cpp on-device smoke test):
+  - Submodule verified: `third_party/whisper.cpp` HEAD `96ec4d9823e9d0211944172da35f9f29134af990`,
+    exact tag `v1.9.6`. Not modified.
+  - Native build `app/src/main/cpp/CMakeLists.txt`: whisper.cpp + ggml as static libs, linked into
+    `libashavaani_whisper.so`; arm64-v8a only; NDK 27.1.12297006, CMake 3.22.1; `-O3 -DNDEBUG`
+    forced for whisper/ggml even in debug app builds (verified in `compile_commands.json`).
+  - `app/src/main/cpp/whisper_jni.cpp` + `speech/whisper/WhisperJni.kt`: load file path,
+    transcribe 16 kHz mono float PCM, forced language `mr`/`hi`/`en`, greedy (`best_of=1`,
+    temperature 0, no fallback), threads 1..8 (default 4), return text, free. No auto-detect,
+    no translate, no timestamps. JNI names protected for R8.
+  - `speech/whisper/WavPcm.kt`: pure WAV reader -> 16 kHz mono float (8/16/24/32-bit PCM,
+    32/64-bit float, any channels, linear resample). New `WavPcmTest` (5 tests).
+  - Debug-only screen (`BuildConfig.DEBUG` route, entry in the existing debug STT screen):
+    `ui/screens/DebugWhisperScreen.kt` + `ui/whisper/WhisperDebugViewModel.kt`; model from
+    external files dir `models/ggml-base-q5_1.bin`, WAV list from `test/`, language/threads,
+    shows text, audio length, load ms, transcribe ms, real-time factor. Load -> transcribe ->
+    free in one pass (one model at a time). `SttController`, release UI and `data/` untouched.
+  - `RECORD_AUDIO` only; merged debug manifest still has no INTERNET permission.
+  - APK: 12,416,779 -> 15,425,045 bytes (+3,008,266 B / +2.87 MiB / +24.2%); the packaged
+    `libashavaani_whisper.so` is 2,975,624 bytes uncompressed.
+  - `./gradlew assembleDebug -q` passes; `./gradlew testDebugUnitTest -q` 77 tests, 0 failures.
+  - On-device run of the debug screen (model + WAV + actual transcription text) not done yet:
+    no model/WAV on this machine, and models are deliberately git-ignored.
 
 ## In progress
 - (none)
 
 ## Next
+- Stage 3b-1 device check: push `ggml-base-q5_1.bin` to
+  `/sdcard/Android/data/com.example.ashavaani/files/models/` and a 16 kHz WAV to
+  `/sdcard/Android/data/com.example.ashavaani/files/test/`, then Settings long-press version ->
+  Whisper JNI smoke test -> Run. Record text, load ms, transcribe ms and RAM on the POCO.
 - Device check Stage 3 STT: permission states (allow/deny/deny-forever/grant in settings), mr/hi/en
   on-device availability, transcript -> Confirm -> edit, back stack, airplane mode.
 - Run the instrumented `BackStackTest` on the POCO after enabling installs (see Blockers).
@@ -172,6 +199,11 @@ Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
   then run `BackStackTest` (3 cases). No code loop attempted.
 
 ## Known limitations
+- Stage 3b-1 debug path only: `SttController` still resolves Whisper as unavailable, so the app's
+  voice input still uses SpeechRecognizer. Wiring Whisper into selection/model validation is
+  Stage 3b-2.
+- The debug WAV reader resamples linearly to 16 kHz; adequate to prove the bridge, not a quality
+  claim. The model is only checked for existence/size before load (full validation in Stage 3b-2).
 - Negation is not handled: "no bleeding" / "bleeding nahi" still matches the bleeding keyword.
 - Roman spellings only cover the variants listed in `data/roman_keywords.json`; other
   spellings fall back to RETRY. The file needs native-speaker growth.
@@ -235,6 +267,14 @@ Current stage: 3 (STT) — code + unit tests done, on-device STT check pending
 ## Key facts for the next AI
 - Package: com.example.ashavaani, minSdk 26.
 - Test device: POCO M4 Pro, Android 13, assume ~6 GB RAM.
+- Stage 3b-1: whisper.cpp v1.9.6 pinned at `96ec4d9823e9d0211944172da35f9f29134af990`
+  (`third_party/whisper.cpp`, never edited). Native build `app/src/main/cpp/CMakeLists.txt`
+  (NDK 27.1.12297006, CMake 3.22.1, arm64-v8a only, `-O3` even in debug) -> one
+  `libashavaani_whisper.so`; bridge `speech/whisper/WhisperJni.kt` + `whisper_jni.cpp`;
+  debug screen `ui/screens/DebugWhisperScreen.kt` + `ui/whisper/WhisperDebugViewModel.kt`
+  (route `debug_whisper`, `BuildConfig.DEBUG` only). Model: external files dir
+  `models/ggml-base-q5_1.bin`; WAVs: `test/`. `SttController` is still untouched (bridge is
+  debug-only in this stage; Stage 3b-2 wires it into the selector).
 - Fallbacks: KeywordExtractor (no LLM), AndroidSttEngine (no Whisper yet).
 - Stage 3 STT: `AppContainer.sttController`; `speech/SttController` is the only selector;
   `speech/SttEngine` contract; `ui/listening/ListeningViewModel`; permissions in

@@ -35,6 +35,7 @@ import com.example.ashavaani.ui.theme.Dimens
 fun DebugSttScreen(
     selected: SttEngineKind,
     onSelect: (SttEngineKind) -> Unit,
+    onOpenWhisper: () -> Unit,
     onBack: () -> Unit
 ) {
     var current by remember { mutableStateOf(selected) }
@@ -77,12 +78,26 @@ fun DebugSttScreen(
                 )
             }
         }
+        Spacer(Modifier.height(Dimens.BlockGap))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.TouchTarget)
+                .clickable(onClick = onOpenWhisper),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Whisper JNI smoke test (model + WAV) >",
+                style = AppText.listItem,
+                color = BrandOnBackground
+            )
+        }
     }
 }
 
 private val SttEngineKind.debugLabel: String
     get() = when (this) {
         SttEngineKind.AUTO -> "Auto (default)"
-        SttEngineKind.WHISPER -> "Whisper (not built yet)"
+        SttEngineKind.WHISPER -> "Whisper (Stage 3b bridge, debug test only)"
         SttEngineKind.SPEECH_RECOGNIZER -> "SpeechRecognizer"
     }

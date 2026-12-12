@@ -4,6 +4,9 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
+# Stage 3b-1: JNI symbol names must not be renamed.
+-keep class com.example.ashavaani.speech.whisper.WhisperJni { *; }
+
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
 # class:

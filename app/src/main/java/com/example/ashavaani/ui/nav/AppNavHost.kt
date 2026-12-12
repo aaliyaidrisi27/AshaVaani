@@ -13,6 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -33,6 +36,7 @@ import com.example.ashavaani.ui.log.LogViewModel
 import com.example.ashavaani.ui.screens.ChecklistScreen
 import com.example.ashavaani.ui.screens.ConfirmScreen
 import com.example.ashavaani.ui.screens.DebugSttScreen
+import com.example.ashavaani.ui.screens.DebugWhisperScreen
 import com.example.ashavaani.ui.screens.HomeScreen
 import com.example.ashavaani.ui.screens.ListeningScreen
 import com.example.ashavaani.ui.screens.LogScreen
@@ -46,6 +50,7 @@ import com.example.ashavaani.ui.screens.TypedScreen
 import com.example.ashavaani.ui.settings.SettingsViewModel
 import com.example.ashavaani.ui.spokenTextFor
 import com.example.ashavaani.ui.triage.TriageViewModel
+import com.example.ashavaani.ui.whisper.WhisperDebugViewModel
 
 object Routes {
     const val HOME = "home"
@@ -60,6 +65,7 @@ object Routes {
     const val LISTENING = "listening"
     const val PERMISSIONS = "permissions"
     const val DEBUG_STT = "debug_stt"
+    const val DEBUG_WHISPER = "debug_whisper"
 
     /** Typed screen, optionally pre-filled (used by the "Edit text" retry action). */
     fun typed(initialText: String = ""): String = "typed?initial=${Uri.encode(initialText)}"
@@ -155,8 +161,30 @@ fun AppNavHost(
             DebugSttScreen(
                 selected = sttController.debugEngineKind(),
                 onSelect = sttController::setDebugEngineKind,
+                onOpenWhisper = { navController.navigate(Routes.DEBUG_WHISPER) },
                 onBack = { navController.popBackStack() }
             )
+        }
+
+        if (BuildConfig.DEBUG) {
+            composable(Routes.DEBUG_WHISPER) {
+                val context = LocalContext.current
+                val whisperViewModel: WhisperDebugViewModel = viewModel(
+                    factory = viewModelFactory {
+                        initializer { WhisperDebugViewModel(context, language.code) }
+                    }
+                )
+                val whisperState by whisperViewModel.state.collectAsState()
+                DebugWhisperScreen(
+                    state = whisperState,
+                    onRefresh = whisperViewModel::refresh,
+                    onSelectWav = whisperViewModel::selectWav,
+                    onLanguage = whisperViewModel::setLanguage,
+                    onThreads = whisperViewModel::setThreads,
+                    onRun = whisperViewModel::run,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(

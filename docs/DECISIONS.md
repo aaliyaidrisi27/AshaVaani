@@ -27,3 +27,7 @@
 - Back stack: Result Back -> Confirm (Checklist for the checklist path); Confirm Back -> previous entry screen; Listening Back cancels recognition and releases the mic/engine.
 - lifecycle-runtime-compose 2.11.1 (already on the Compose classpath): ON_RESUME permission re-check after returning from system settings.
 - Navigation-testing 2.10.2 (androidTest only): TestNavHostController for the Stage 3 back-stack tests.
+- whisper.cpp pinned as a git submodule `third_party/whisper.cpp` at tag `v1.9.6`, commit `96ec4d9823e9d0211944172da35f9f29134af990`: never edited, downloaded or updated by the app build.
+- whisper.cpp native build: app module CMake (`app/src/main/cpp/CMakeLists.txt`) + NDK 27.1.12297006 + CMake 3.22.1, arm64-v8a only; whisper/ggml are static libs linked into one `libashavaani_whisper.so`. `-O3 -DNDEBUG` is forced for whisper/ggml even in debug app builds.
+- Whisper JNI (Stage 3b-1): load model from file path, transcribe 16 kHz mono float PCM with a forced `mr`/`hi`/`en` language, greedy decoding (`best_of=1`, temperature 0, no fallback), configurable threads (1..8, default 4), return segment text, free the model. No auto-detect, no translate, no timestamps.
+- Whisper debug screen (`BuildConfig.DEBUG` only, reachable from the existing debug STT screen): model from external files dir `models/ggml-base-q5_1.bin`, WAV from `test/`, shows text, model-load ms and transcribe ms. Models/WAVs are sideloaded and git-ignored (`*.bin`, `*.gguf`, `*.ggml`, `*.wav`).
